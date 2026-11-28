@@ -76,7 +76,35 @@
             border-radius: 9999px;
         }
 
-        /* Mobile Showcase Frame Mode on desktop/tablet viewports */
+        /* Brand pill strip for 1-tap stall selection */
+        .brand-strip-scroll {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .brand-strip-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .brand-pill {
+            min-height: 44px;
+            touch-action: manipulation;
+            transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .brand-pill:active {
+            transform: scale(0.96);
+        }
+
+        .brand-pill.is-active {
+            background-color: #fbbf24;
+            color: #0f172a;
+            border-color: #f59e0b;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(251, 191, 36, 0.35);
+        }
+
+        /* Desktop-only Mobile Preview Frame (hidden on real phones) */
         body.mobile-showcase-active {
             background-color: #0b0f17;
             display: flex;
@@ -100,60 +128,87 @@
             position: absolute !important;
         }
 
-        /* Dynamic compact adaptation when container/shell is narrow (e.g., 390px mobile showcase) */
+        /* Dynamic container-based compact layout (real phones + Mobile View frame) */
         #app-shell.is-compact-ui #top-bar {
             padding: 8px 10px;
+        }
+
+        #app-shell.is-compact-ui #location-pill {
+            padding: 7px 10px;
+            gap: 8px;
+            border-radius: 14px;
         }
 
         #app-shell.is-compact-ui #location-label {
             font-size: 13px;
         }
 
-        #app-shell.is-compact-ui .top-action-btn {
-            min-height: 44px;
+        #app-shell.is-compact-ui #btn-mobile-showcase {
+            min-height: 40px;
             padding: 6px 10px;
-            font-size: 13px;
+            font-size: 12px;
             border-radius: 14px;
-            white-space: nowrap;
+        }
+
+        #app-shell.is-compact-ui #btn-help {
+            min-height: 40px;
+            padding: 6px 12px;
+            font-size: 14px;
+            border-radius: 14px;
+        }
+
+        #app-shell.is-compact-ui #stall-visit-panel {
+            bottom: 130px;
+            max-height: 28vh;
+            padding: 12px 14px;
+            border-radius: 18px;
+        }
+
+        #app-shell.is-compact-ui #visit-company-title {
+            font-size: 19px;
+        }
+
+        #app-shell.is-compact-ui #btn-listen,
+        #app-shell.is-compact-ui #btn-close-card {
+            min-height: 40px;
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 12px;
+        }
+
+        #app-shell.is-compact-ui #btn-close-card {
+            width: 40px;
+            padding: 0;
+        }
+
+        #app-shell.is-compact-ui #visit-overview {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        #app-shell.is-compact-ui #visit-offerings {
+            grid-template-columns: 1fr;
+            gap: 6px;
+            font-size: 13px;
         }
 
         #app-shell.is-compact-ui #controls-bar {
-            padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+            padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
         }
 
-        #app-shell.is-compact-ui #hall-walk-controls {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 5px;
+        #app-shell.is-compact-ui #controls-bar .brand-pill {
+            min-height: 38px;
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 12px;
         }
 
-        #app-shell.is-compact-ui #hall-walk-controls .walk-btn {
-            min-height: 54px;
-            padding: 6px 3px;
-            font-size: 11px;
-            line-height: 1.15;
-            flex-direction: column;
-            gap: 3px;
+        #app-shell.is-compact-ui #tour-action-row .walk-btn {
+            min-height: 48px;
+            padding: 8px 6px;
+            font-size: 14px;
             border-radius: 14px;
-            grid-column: span 1 / span 1;
-        }
-
-        #app-shell.is-compact-ui #hall-walk-controls .walk-btn svg {
-            width: 18px;
-            height: 18px;
-        }
-
-        #app-shell.is-compact-ui #hall-walk-controls .walk-btn span {
-            display: block;
-            max-width: 100%;
-            line-height: 1.15;
-            text-align: center;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
-
-        /* Gentle, non-intrusive helper banner for aged/non-tech mobile visitors */
-        #simple-guide-strip {
-            transition: opacity 0.25s ease, transform 0.25s ease;
+            white-space: nowrap;
         }
     </style>
 </head>
@@ -185,46 +240,36 @@
         <canvas id="exhibition-canvas" aria-label="3D Virtual Exhibition Dome"></canvas>
 
         <!-- =====================================================================
-       TOP HEADER BAR (Location status, Mobile Showcase toggle, Directory, Help)
+       TOP HEADER BAR (Current Brand / Location + Simple Help)
        ===================================================================== -->
-        <header id="top-bar" class="fixed-in-shell fixed top-0 inset-x-0 z-20 pointer-events-none p-2.5 sm:p-4">
-            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-                <!-- Current Location / Aisle Indicator -->
-                <div
-                    class="pointer-events-auto flex items-center gap-2.5 bg-white/95 backdrop-blur-md text-slate-900 px-3.5 py-2 rounded-2xl shadow-lg border border-slate-200/90 max-w-full">
+        <header id="top-bar" class="fixed-in-shell fixed top-0 inset-x-0 z-20 pointer-events-none p-3 sm:p-4">
+            <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+                <!-- Current Location / Brand Indicator -->
+                <div id="location-pill"
+                    class="pointer-events-auto flex items-center gap-2.5 bg-white/95 backdrop-blur-md text-slate-900 px-4 py-2.5 rounded-2xl shadow-lg border border-slate-200/90 min-w-0">
                     <span class="inline-block w-3 h-3 rounded-full bg-emerald-600 shrink-0" aria-hidden="true"></span>
                     <div class="leading-tight min-w-0">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">You Are In</div>
-                        <div id="location-label" class="text-sm sm:text-lg font-bold text-slate-900 truncate">Entering
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sports Dome</div>
+                        <div id="location-label" class="text-base sm:text-lg font-bold text-slate-900 truncate">Entering
                             Sports Dome...</div>
                     </div>
                 </div>
 
-                <!-- Right Action Buttons: Mobile Showcase, Hall Directory & Help -->
-                <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5">
+                <!-- Right Actions: Desktop-only Mobile Preview + Help -->
+                <div class="pointer-events-auto flex items-center gap-2 shrink-0">
                     <button id="btn-mobile-showcase" type="button"
-                        class="walk-btn top-action-btn hidden md:flex items-center gap-1.5 bg-slate-800/95 hover:bg-slate-700 text-white font-semibold text-sm sm:text-base px-3.5 py-2 rounded-2xl shadow-lg border border-slate-600 cursor-pointer"
-                        aria-pressed="false" aria-label="Toggle Mobile Showcase Frame">
-                        <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor"
-                            stroke-width="2.2" viewBox="0 0 24 24">
+                        class="walk-btn hidden md:flex items-center gap-1.5 bg-slate-800/95 hover:bg-slate-700 text-white font-semibold text-sm px-3.5 py-2 rounded-2xl shadow-lg border border-slate-600 cursor-pointer"
+                        aria-pressed="false" aria-label="Toggle Mobile Preview">
+                        <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+                            viewBox="0 0 24 24">
                             <rect x="7" y="2" width="10" height="20" rx="2" />
                             <path stroke-linecap="round" d="M11 18h2" />
                         </svg>
                         <span id="mobile-showcase-label">Mobile View</span>
                     </button>
 
-                    <button id="btn-directory" type="button"
-                        class="walk-btn top-action-btn flex items-center gap-1.5 bg-white/95 hover:bg-slate-50 text-slate-900 font-semibold text-sm sm:text-lg px-3.5 sm:px-4 py-2 rounded-2xl shadow-lg border border-slate-300 cursor-pointer"
-                        aria-label="Open Brand Directory">
-                        <svg class="w-5 h-5 text-slate-700 shrink-0" fill="none" stroke="currentColor"
-                            stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                        </svg>
-                        <span>Brands</span>
-                    </button>
-
                     <button id="btn-help" type="button"
-                        class="walk-btn top-action-btn flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-lg px-3.5 sm:px-5 py-2 rounded-2xl shadow-lg border border-amber-500 cursor-pointer"
+                        class="walk-btn shrink-0 flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-base px-4 py-2 rounded-2xl shadow-lg border border-amber-500 cursor-pointer"
                         aria-label="Open Simple Help Guide">
                         <svg class="w-5 h-5 text-slate-950 shrink-0" fill="none" stroke="currentColor"
                             stroke-width="2.4" viewBox="0 0 24 24">
@@ -235,205 +280,113 @@
                     </button>
                 </div>
             </div>
-
-            <!-- Simple One-Line Tip Strip for Non-Tech Visitors -->
-            <div id="simple-guide-strip" class="max-w-xl mx-auto mt-2">
-                <div
-                    class="bg-slate-900/90 text-amber-200 border border-amber-400/40 rounded-xl px-3 py-1.5 text-center text-xs sm:text-sm font-medium shadow">
-                    Tap <strong>Move Forward</strong> to walk into the Sports Dome &amp; explore famous sports brands.
-                </div>
-            </div>
         </header>
 
         <!-- =====================================================================
-       NEARBY / SELECTED STALL BANNER (Dismissible & never stuck during visit)
-       ===================================================================== -->
-        <aside id="nearby-stall-banner"
-            class="hidden fixed-in-shell fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xl bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl shadow-2xl border-2 border-blue-700 p-4 sm:p-5 transition-all"
-            role="region" aria-label="Nearby Company Stall">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-                <div class="min-w-0">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <span id="nearby-badge"
-                                class="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 shrink-0">
-                                Nearby Stall
-                            </span>
-                            <span id="nearby-category"
-                                class="text-xs sm:text-sm font-medium text-slate-600 truncate"></span>
-                        </div>
-                        <button id="btn-dismiss-banner" type="button"
-                            class="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
-                            aria-label="Dismiss stall prompt">
-                            Dismiss
-                        </button>
-                    </div>
-                    <h2 id="nearby-company-name" class="text-xl sm:text-2xl font-bold text-slate-900 truncate"></h2>
-                    <p id="nearby-tagline" class="text-sm sm:text-base text-slate-700 line-clamp-2 mt-0.5"></p>
-                </div>
-                <button id="btn-banner-visit" type="button"
-                    class="walk-btn shrink-0 flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white font-bold text-base sm:text-lg px-5 py-3 rounded-xl shadow-md cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
-                    <span>Visit Stall</span>
-                </button>
-            </div>
-        </aside>
-
-        <!-- =====================================================================
-       BOOTH VISIT DETAIL CARD (Shown when inside/visiting a company stall)
+       STALL DETAILS CARD (Compact on mobile so 3D stall stays clearly visible)
        ===================================================================== -->
         <section id="stall-visit-panel"
-            class="hidden fixed-in-shell fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-2xl max-h-[58vh] overflow-y-auto calm-scroll bg-white text-slate-900 rounded-3xl shadow-2xl border-2 border-slate-300 p-4 sm:p-6"
+            class="hidden fixed-in-shell fixed bottom-[144px] sm:bottom-[154px] left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-xl max-h-[31vh] sm:max-h-[38vh] overflow-y-auto calm-scroll bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl sm:rounded-3xl shadow-2xl border-2 border-slate-200 p-3.5 sm:p-5"
             role="dialog" aria-modal="false" aria-labelledby="visit-company-title">
-            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5 mb-4">
-                <div>
+            <div class="flex items-center justify-between gap-2.5 border-b border-slate-200 pb-2.5 mb-2.5">
+                <div class="min-w-0">
                     <span id="visit-category"
-                        class="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-blue-50 text-blue-900 mb-1.5"></span>
-                    <h2 id="visit-company-title" class="text-xl sm:text-3xl font-bold text-slate-900"></h2>
-                    <p id="visit-booth-code" class="text-xs sm:text-base font-medium text-slate-600 mt-0.5"></p>
-                </div>
-                <button id="btn-visit-back-top" type="button"
-                    class="walk-btn flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-lg px-4 py-2.5 rounded-2xl shadow border border-amber-500 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    <span>Back to Exhibition</span>
-                </button>
-            </div>
-
-            <div class="space-y-3.5 text-sm sm:text-lg leading-relaxed text-slate-800">
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Company Overview</h3>
-                    <p id="visit-overview" class="text-slate-800"></p>
+                        class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-900 mb-0.5"></span>
+                    <h2 id="visit-company-title" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight truncate"></h2>
                 </div>
 
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Key Products &amp;
-                        Solutions</h3>
-                    <ul id="visit-offerings" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base"></ul>
-                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-listen" type="button"
+                        class="walk-btn flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm sm:text-base px-3.5 py-2 rounded-2xl shadow cursor-pointer"
+                        aria-label="Listen to stall details">
+                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <span id="listen-btn-label">Listen</span>
+                    </button>
 
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
-                    <div class="text-xs font-bold uppercase tracking-wider text-amber-900 mb-1">Booth Representative
-                        Welcome</div>
-                    <p id="visit-rep-note" class="text-sm sm:text-base text-slate-800 italic"></p>
-                </div>
-
-                <div
-                    class="flex flex-wrap items-center justify-between gap-2.5 pt-2 text-xs sm:text-base text-slate-600 border-t border-slate-100">
-                    <div><strong class="text-slate-800">Contact:</strong> <span id="visit-contact"></span></div>
-                    <button id="btn-brochure-note" type="button"
-                        class="walk-btn bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold px-4 py-2 rounded-xl border border-slate-300 cursor-pointer">
-                        Save Visitor Note
+                    <button id="btn-close-card" type="button"
+                        class="walk-btn flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg w-12 rounded-2xl border border-slate-300 cursor-pointer"
+                        aria-label="Hide details to see 3D stall">
+                        ✕
                     </button>
                 </div>
-                <div id="brochure-confirmation"
-                    class="hidden text-xs sm:text-base font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5">
+            </div>
+
+            <div class="space-y-3 text-base sm:text-lg leading-relaxed text-slate-800">
+                <p id="visit-overview" class="text-slate-800 font-medium"></p>
+
+                <ul id="visit-offerings" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm sm:text-base"></ul>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                    <p id="visit-rep-note" class="text-sm sm:text-base text-slate-800 italic"></p>
                 </div>
             </div>
         </section>
 
         <!-- =====================================================================
-       BOTTOM WALKTHROUGH & ACCESSIBLE CONTROLS BAR
+       REOPEN STALL DETAILS BUTTON (Shown when details card is closed)
+       ===================================================================== -->
+        <button id="btn-show-details" type="button"
+            class="hidden fixed-in-shell fixed bottom-[126px] sm:bottom-[152px] left-1/2 -translate-x-1/2 z-20 walk-btn flex items-center gap-2 bg-white/95 hover:bg-white text-slate-900 font-bold text-sm sm:text-base px-5 py-2.5 rounded-full shadow-xl border-2 border-blue-600 cursor-pointer whitespace-nowrap"
+            aria-label="Show stall details">
+            <svg class="w-4 h-4 text-blue-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4"
+                viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="show-details-label">Show Details</span>
+        </button>
+
+        <!-- =====================================================================
+       BOTTOM 1-TAP BRAND STRIP + PREVIOUS / AUTO TOUR / NEXT CONTROLS
        ===================================================================== -->
         <nav id="controls-bar"
-            class="fixed-in-shell fixed bottom-0 inset-x-0 z-20 bg-slate-900/95 backdrop-blur-md border-t border-slate-700 px-2.5 py-2.5 sm:px-5 sm:py-3.5 shadow-2xl"
-            aria-label="Exhibition Walkthrough Controls">
-            <div class="max-w-5xl mx-auto">
-                <div id="hall-walk-controls" class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
-                    <button id="btn-turn-left" type="button"
-                        class="walk-btn flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-white text-slate-900 font-bold text-sm sm:text-lg px-3 py-2.5 sm:py-3 rounded-2xl shadow cursor-pointer"
-                        aria-label="Turn Left">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-slate-900" fill="none" stroke="currentColor"
-                            stroke-width="2.5" viewBox="0 0 24 24">
+            class="fixed-in-shell fixed bottom-0 inset-x-0 z-20 bg-slate-900/95 backdrop-blur-md border-t border-slate-700 px-3 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom,0px))] sm:px-5 sm:py-3.5 shadow-2xl"
+            aria-label="Exhibition Tour Controls">
+            <div class="max-w-4xl mx-auto space-y-2.5">
+                <!-- 6 One-Tap Brand Buttons -->
+                <div id="brand-strip"
+                    class="brand-strip-scroll flex items-center sm:justify-center gap-2 overflow-x-auto pb-0.5"
+                    role="group" aria-label="Select a Brand Stall"></div>
+
+                <!-- 3 Clear Tour Buttons: Prev, Auto Tour (Play/Pause), Next -->
+                <div id="tour-action-row" class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <button id="btn-prev-stall" type="button"
+                        class="walk-btn flex items-center justify-center gap-1 bg-slate-100 hover:bg-white text-slate-900 font-bold text-base sm:text-lg px-2.5 py-2.5 rounded-2xl shadow cursor-pointer whitespace-nowrap"
+                        aria-label="Previous Stall">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6"
+                            viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                         </svg>
-                        <span>Turn Left</span>
+                        <span>Prev</span>
                     </button>
 
-                    <button id="btn-turn-right" type="button"
-                        class="walk-btn flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-white text-slate-900 font-bold text-sm sm:text-lg px-3 py-2.5 sm:py-3 rounded-2xl shadow cursor-pointer"
-                        aria-label="Turn Right">
-                        <span>Turn Right</span>
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-slate-900" fill="none" stroke="currentColor"
-                            stroke-width="2.5" viewBox="0 0 24 24">
+                    <button id="btn-auto-tour" type="button"
+                        class="walk-btn flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base sm:text-lg px-2.5 py-2.5 rounded-2xl shadow-lg cursor-pointer whitespace-nowrap"
+                        aria-pressed="false" aria-label="Start or Pause Auto Tour">
+                        <svg id="auto-tour-icon-play" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0 fill-current" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                        <svg id="auto-tour-icon-pause" class="hidden w-4 h-4 sm:w-5 sm:h-5 shrink-0 fill-current" viewBox="0 0 24 24">
+                            <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+                        </svg>
+                        <span id="auto-tour-label">Auto Tour</span>
+                    </button>
+
+                    <button id="btn-next-stall" type="button"
+                        class="walk-btn flex items-center justify-center gap-1 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-base sm:text-lg px-2.5 py-2.5 rounded-2xl shadow cursor-pointer whitespace-nowrap"
+                        aria-label="Next Stall">
+                        <span>Next</span>
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6"
+                            viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
-                    </button>
-
-                    <button id="btn-move-forward" type="button"
-                        class="walk-btn flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm sm:text-lg px-3 py-2.5 sm:py-3 rounded-2xl shadow cursor-pointer"
-                        aria-label="Move Forward">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6 shrink-0 text-white" fill="none" stroke="currentColor"
-                            stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                        </svg>
-                        <span>Move Forward</span>
-                    </button>
-
-                    <button id="btn-stop" type="button"
-                        class="walk-btn flex items-center justify-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-lg px-3 py-2.5 sm:py-3 rounded-2xl shadow cursor-pointer"
-                        aria-label="Stop Walking or Turning">
-                        <svg class="w-5 h-5 shrink-0 fill-current" viewBox="0 0 24 24">
-                            <rect x="6" y="6" width="12" height="12" rx="2" />
-                        </svg>
-                        <span>Stop</span>
-                    </button>
-
-                    <button id="btn-visit-stall" type="button" disabled
-                        class="walk-btn col-span-2 sm:col-span-1 flex items-center justify-center gap-2 bg-slate-700 text-slate-400 font-bold text-sm sm:text-lg px-4 py-2.5 sm:py-3 rounded-2xl shadow cursor-not-allowed transition-all"
-                        aria-label="Visit Stall">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                        <span id="visit-btn-label">Visit Stall</span>
-                    </button>
-                </div>
-
-                <div id="stall-return-controls" class="hidden flex items-center justify-between gap-3">
-                    <div class="text-white text-sm sm:text-lg font-medium truncate">
-                        Visiting: <strong id="footer-visiting-name" class="text-amber-300"></strong>
-                    </div>
-                    <button id="btn-back-to-exhibition" type="button"
-                        class="walk-btn shrink-0 flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-lg px-5 sm:px-6 py-2.5 sm:py-3 rounded-2xl shadow-lg cursor-pointer">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.5"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        <span>Back to Exhibition</span>
                     </button>
                 </div>
             </div>
         </nav>
-
-        <!-- =====================================================================
-       HALL DIRECTORY DRAWER / MODAL
-       ===================================================================== -->
-        <div id="directory-modal"
-            class="hidden fixed-in-shell fixed inset-0 z-40 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
-            role="dialog" aria-modal="true" aria-labelledby="directory-title">
-            <div
-                class="bg-white text-slate-900 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-                    <div>
-                        <h2 id="directory-title" class="text-xl sm:text-2xl font-bold text-slate-900">Sports Dome Brand
-                            Directory</h2>
-                        <p class="text-sm sm:text-base text-slate-600">Walk freely along the sports track or choose a
-                            brand stall to visit.</p>
-                    </div>
-                    <button id="btn-close-directory" type="button"
-                        class="walk-btn bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-base px-4 py-2 rounded-xl cursor-pointer">
-                        Close
-                    </button>
-                </div>
-
-                <div id="directory-list" class="p-4 sm:p-6 overflow-y-auto calm-scroll space-y-3"></div>
-            </div>
-        </div>
 
         <!-- =====================================================================
        PLAIN-LANGUAGE HELP MODAL
@@ -442,12 +395,11 @@
             class="hidden fixed-in-shell fixed inset-0 z-40 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
             role="dialog" aria-modal="true" aria-labelledby="help-title">
             <div
-                class="bg-white text-slate-900 rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+                class="bg-white text-slate-900 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
                 <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-amber-50">
-                    <h2 id="help-title" class="text-xl sm:text-2xl font-bold text-slate-900">How to Explore the Sports
-                        Dome</h2>
+                    <h2 id="help-title" class="text-xl sm:text-2xl font-bold text-slate-900">How to Use</h2>
                     <button id="btn-close-help" type="button"
-                        class="walk-btn bg-slate-900 hover:bg-slate-800 text-white font-bold text-base px-4 py-2 rounded-xl cursor-pointer">
+                        class="walk-btn bg-slate-900 hover:bg-slate-800 text-white font-bold text-base px-5 py-2 rounded-xl cursor-pointer">
                         Got It
                     </button>
                 </div>
@@ -458,8 +410,9 @@
                         <span
                             class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-900 font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
                         <div>
-                            <strong class="text-slate-900">Entering the Sports Dome:</strong> When the screen opens, you
-                            gently step through the main entrance onto the indoor sports walkway.
+                            <strong class="text-slate-900">Auto Tour:</strong> Tap <strong>Auto Tour</strong> and sit
+                            back — you will automatically walk through all 6 sports brands in 3D. Tap again anytime to
+                            pause.
                         </div>
                     </div>
 
@@ -467,9 +420,8 @@
                         <span
                             class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-900 font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
                         <div>
-                            <strong class="text-slate-900">Walk Along the Track:</strong> Press and hold <strong>Move
-                                Forward</strong> (or tap gently) to walk down the hall. Press <strong>Stop</strong>
-                            anytime to pause.
+                            <strong class="text-slate-900">Previous &amp; Next:</strong> Tap <strong>Next</strong> or
+                            <strong>Previous</strong> to walk to the next or previous stall at your own pace.
                         </div>
                     </div>
 
@@ -477,20 +429,9 @@
                         <span
                             class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-900 font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
                         <div>
-                            <strong class="text-slate-900">Turn Left or Right:</strong> Tap <strong>Turn Left</strong>
-                            or <strong>Turn Right</strong> to face stalls like <strong>Nike</strong>,
-                            <strong>Adidas</strong>, <strong>Puma</strong>, or <strong>Decathlon</strong>. You can also
-                            drag gently on the screen.
-                        </div>
-                    </div>
-
-                    <div class="flex gap-3.5 items-start">
-                        <span
-                            class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-900 font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
-                        <div>
-                            <strong class="text-slate-900">Visit &amp; Return:</strong> Tap <strong>Visit Stall</strong>
-                            when near a sports brand, read its gear highlights, and tap <strong>Back to
-                                Exhibition</strong> whenever you want to return.
+                            <strong class="text-slate-900">Tap Any Brand &amp; Listen:</strong> Tap a brand name
+                            (like <strong>Nike</strong> or <strong>Adidas</strong>) to walk straight there, and tap
+                            <strong>Listen</strong> to hear the details aloud.
                         </div>
                     </div>
                 </div>
@@ -647,10 +588,8 @@
             // 2. WALKTHROUGH & CAMERA CONFIGURATION
             // =====================================================================
             const EYE_HEIGHT = 1.65;
-            const WALK_SPEED = 3.8;
-            const TURN_SPEED = 1.35;
-            const PLAYER_RADIUS = 0.65;
-            const NEAR_STALL_DISTANCE = 5.6;
+            const WALK_SPEED = 5.2;
+            const AUTO_TOUR_DWELL_SECONDS = 6.0;
 
             const HALL_WIDTH = 28;
             const HALL_LENGTH = 44;
@@ -665,21 +604,17 @@
                 yaw: 0,
                 pitch: 0,
                 domeEntryProgress: 0,
-                activeMoveForward: false,
-                activeTurnLeft: false,
-                activeTurnRight: false,
-                keysPressed: new Set(),
-                nearbyStall: null,
-                selectedStall: null,
+                currentStallIndex: -1,
                 visitingStall: null,
-                transitionProgress: 0,
-                transitionStartPos: new THREE.Vector3(),
-                transitionStartYaw: 0,
-                transitionTargetPos: new THREE.Vector3(),
-                transitionTargetYaw: 0,
+                walkCurve: null,
+                walkProgress: 0,
+                walkDuration: 2.2,
+                walkStartYaw: 0,
+                walkTargetYaw: 0,
+                autoTourActive: false,
+                autoTourTimer: 0,
+                isSpeaking: false,
                 isPointerDragging: false,
-                pointerDownX: 0,
-                pointerDownY: 0,
                 pointerMovedDistance: 0,
                 lastPointerX: 0,
                 lastPointerY: 0,
@@ -689,6 +624,7 @@
             const colliders = [];
             const stallInteractiveObjects = new Map();
             const stallMarkers = [];
+            let cachedInteractiveMeshes = null;
 
             // =====================================================================
             // 4. DOM ELEMENT REFERENCES
@@ -699,41 +635,26 @@
                 loadingBar: document.getElementById('loading-bar'),
                 loadingStatus: document.getElementById('loading-status'),
                 locationLabel: document.getElementById('location-label'),
-                nearbyBanner: document.getElementById('nearby-stall-banner'),
-                nearbyBadge: document.getElementById('nearby-badge'),
-                nearbyCategory: document.getElementById('nearby-category'),
-                nearbyCompanyName: document.getElementById('nearby-company-name'),
-                nearbyTagline: document.getElementById('nearby-tagline'),
-                btnDismissBanner: document.getElementById('btn-dismiss-banner'),
-                btnBannerVisit: document.getElementById('btn-banner-visit'),
-                btnMobileShowcase: document.getElementById('btn-mobile-showcase'),
-                mobileShowcaseLabel: document.getElementById('mobile-showcase-label'),
-                hallWalkControls: document.getElementById('hall-walk-controls'),
-                stallReturnControls: document.getElementById('stall-return-controls'),
-                btnMoveForward: document.getElementById('btn-move-forward'),
-                btnTurnLeft: document.getElementById('btn-turn-left'),
-                btnTurnRight: document.getElementById('btn-turn-right'),
-                btnStop: document.getElementById('btn-stop'),
-                btnVisitStall: document.getElementById('btn-visit-stall'),
-                visitBtnLabel: document.getElementById('visit-btn-label'),
-                btnBackToExhibition: document.getElementById('btn-back-to-exhibition'),
-                btnVisitBackTop: document.getElementById('btn-visit-back-top'),
                 stallVisitPanel: document.getElementById('stall-visit-panel'),
                 visitCategory: document.getElementById('visit-category'),
                 visitCompanyTitle: document.getElementById('visit-company-title'),
-                visitBoothCode: document.getElementById('visit-booth-code'),
                 visitOverview: document.getElementById('visit-overview'),
                 visitOfferings: document.getElementById('visit-offerings'),
                 visitRepNote: document.getElementById('visit-rep-note'),
-                visitContact: document.getElementById('visit-contact'),
-                footerVisitingName: document.getElementById('footer-visiting-name'),
-                btnBrochureNote: document.getElementById('btn-brochure-note'),
-                brochureConfirmation: document.getElementById('brochure-confirmation'),
-                simpleGuideStrip: document.getElementById('simple-guide-strip'),
-                btnDirectory: document.getElementById('btn-directory'),
-                directoryModal: document.getElementById('directory-modal'),
-                btnCloseDirectory: document.getElementById('btn-close-directory'),
-                directoryList: document.getElementById('directory-list'),
+                btnListen: document.getElementById('btn-listen'),
+                listenBtnLabel: document.getElementById('listen-btn-label'),
+                btnCloseCard: document.getElementById('btn-close-card'),
+                btnShowDetails: document.getElementById('btn-show-details'),
+                showDetailsLabel: document.getElementById('show-details-label'),
+                brandStrip: document.getElementById('brand-strip'),
+                btnPrevStall: document.getElementById('btn-prev-stall'),
+                btnAutoTour: document.getElementById('btn-auto-tour'),
+                autoTourIconPlay: document.getElementById('auto-tour-icon-play'),
+                autoTourIconPause: document.getElementById('auto-tour-icon-pause'),
+                autoTourLabel: document.getElementById('auto-tour-label'),
+                btnNextStall: document.getElementById('btn-next-stall'),
+                btnMobileShowcase: document.getElementById('btn-mobile-showcase'),
+                mobileShowcaseLabel: document.getElementById('mobile-showcase-label'),
                 btnHelp: document.getElementById('btn-help'),
                 helpModal: document.getElementById('help-modal'),
                 btnCloseHelp: document.getElementById('btn-close-help')
@@ -1956,232 +1877,8 @@
             }
 
             // =====================================================================
-            // 10. PROXIMITY DETECTION & UI SYNCHRONIZATION
+            // 10. VOICE GUIDE (LISTEN), BRAND STRIP & TOUR NAVIGATION
             // =====================================================================
-            function findClosestStall(pos) {
-                let bestStall = null;
-                let bestDist = Infinity;
-
-                for (let i = 0; i < STALL_DATA.length; i++) {
-                    const s = STALL_DATA[i];
-                    const dx = pos.x - s.position.x;
-                    const dz = pos.z - s.position.z;
-                    const dist = Math.hypot(dx, dz);
-                    if (dist < bestDist) {
-                        bestDist = dist;
-                        bestStall = s;
-                    }
-                }
-                return { stall: bestStall, distance: bestDist };
-            }
-
-            function updateLocationAndStallPrompt() {
-                if (state.mode === 'DOME_ENTRY') {
-                    if (dom.simpleGuideStrip) dom.simpleGuideStrip.classList.remove('hidden');
-                    dom.locationLabel.textContent = 'Entering Sports Dome...';
-                    dom.nearbyBanner.classList.add('hidden');
-                    dom.stallVisitPanel.classList.add('hidden');
-                    return;
-                }
-
-                if (
-                    state.mode === 'VISITING' ||
-                    state.mode === 'VISIT_TRANSITION' ||
-                    state.mode === 'RETURN_TRANSITION'
-                ) {
-                    if (dom.simpleGuideStrip) dom.simpleGuideStrip.classList.add('hidden');
-                    state.selectedStall = null;
-                    dom.nearbyBanner.classList.add('hidden');
-                    dom.stallVisitPanel.classList.remove('hidden');
-                    if (state.visitingStall) {
-                        dom.locationLabel.textContent = `Visiting Stall — ${state.visitingStall.name}`;
-                    }
-                    return;
-                }
-
-                if (dom.simpleGuideStrip) dom.simpleGuideStrip.classList.remove('hidden');
-                dom.stallVisitPanel.classList.add('hidden');
-
-                if (state.position.x < -3.2) {
-                    dom.locationLabel.textContent = 'Left Track • Nike, Adidas, Puma';
-                } else if (state.position.x > 3.2) {
-                    dom.locationLabel.textContent = 'Right Track • Decathlon, Yonex, Under Armour';
-                } else {
-                    dom.locationLabel.textContent = 'Sports Exhibition Dome • Main Track';
-                }
-
-                const { stall: nearest, distance } = findClosestStall(state.position);
-                const isNear = nearest && distance <= NEAR_STALL_DISTANCE;
-                const activeCandidate = isNear ? nearest : state.selectedStall;
-
-                if (activeCandidate) {
-                    dom.nearbyBanner.classList.remove('hidden');
-                    dom.nearbyBadge.textContent = isNear ? 'Nearby Stall' : 'Selected Stall';
-                    dom.nearbyCategory.textContent = activeCandidate.category;
-                    dom.nearbyCompanyName.textContent = activeCandidate.name;
-                    dom.nearbyTagline.textContent = activeCandidate.tagline;
-
-                    dom.btnVisitStall.disabled = false;
-                    dom.btnVisitStall.className =
-                        'walk-btn col-span-2 sm:col-span-1 flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-600 text-white font-bold text-sm sm:text-lg px-4 py-2.5 sm:py-3 rounded-2xl shadow-lg ring-2 ring-blue-300 cursor-pointer transition-all';
-                    dom.visitBtnLabel.textContent = `Visit ${activeCandidate.name}`;
-                } else {
-                    dom.nearbyBanner.classList.add('hidden');
-                    dom.btnVisitStall.disabled = true;
-                    dom.btnVisitStall.className =
-                        'walk-btn col-span-2 sm:col-span-1 flex items-center justify-center gap-2 bg-slate-700 text-slate-400 font-bold text-sm sm:text-lg px-4 py-2.5 sm:py-3 rounded-2xl shadow cursor-not-allowed transition-all';
-                    dom.visitBtnLabel.textContent = 'Visit Stall';
-                }
-            }
-
-            // =====================================================================
-            // 11. STALL VISIT & RETURN TRANSITIONS
-            // =====================================================================
-            function stopAllMotion() {
-                state.activeMoveForward = false;
-                state.activeTurnLeft = false;
-                state.activeTurnRight = false;
-                state.keysPressed.clear();
-            }
-
-            function enterStallVisit(stall) {
-                if (!stall) return;
-                stopAllMotion();
-                dom.directoryModal.classList.add('hidden');
-                dom.helpModal.classList.add('hidden');
-                dom.brochureConfirmation.classList.add('hidden');
-
-                state.selectedStall = null;
-                dom.nearbyBanner.classList.add('hidden');
-
-                state.visitingStall = stall;
-                state.transitionStartPos.copy(camera.position);
-                state.transitionStartYaw = state.yaw;
-
-                state.transitionTargetPos.set(stall.viewPoint.x, EYE_HEIGHT, stall.viewPoint.z);
-                const dx = stall.viewPoint.lookX - stall.viewPoint.x;
-                const dz = stall.viewPoint.lookZ - stall.viewPoint.z;
-                state.transitionTargetYaw = Math.atan2(-dx, -dz);
-
-                state.transitionProgress = 0;
-                state.mode = 'VISIT_TRANSITION';
-
-                dom.visitCategory.textContent = stall.category;
-                dom.visitCompanyTitle.textContent = stall.name;
-                dom.visitBoothCode.textContent = stall.boothCode;
-                dom.visitOverview.textContent = stall.overview;
-                dom.visitRepNote.textContent = stall.repNote;
-                dom.visitContact.textContent = stall.contact;
-                dom.footerVisitingName.textContent = stall.name;
-
-                dom.visitOfferings.innerHTML = '';
-                stall.offerings.forEach((item) => {
-                    const li = document.createElement('li');
-                    li.className = 'flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800';
-                    li.innerHTML = `<span class="text-emerald-700 font-bold">✓</span><span>${escapeHtml(item)}</span>`;
-                    dom.visitOfferings.appendChild(li);
-                });
-
-                dom.hallWalkControls.classList.add('hidden');
-                dom.stallReturnControls.classList.remove('hidden');
-                dom.stallVisitPanel.classList.remove('hidden');
-                updateLocationAndStallPrompt();
-            }
-
-            function returnToExhibition() {
-                if (state.mode === 'WALK') return;
-                stopAllMotion();
-
-                dom.stallVisitPanel.classList.add('hidden');
-                dom.brochureConfirmation.classList.add('hidden');
-                dom.nearbyBanner.classList.add('hidden');
-                state.selectedStall = null;
-
-                state.transitionStartPos.copy(camera.position);
-                state.transitionStartYaw = state.yaw;
-
-                if (state.visitingStall) {
-                    const aisleX = state.visitingStall.position.x < 0 ? -2.2 : 2.2;
-                    const aisleZ = state.visitingStall.position.z;
-                    state.transitionTargetPos.set(aisleX, EYE_HEIGHT, aisleZ);
-                    const dx = state.visitingStall.position.x - aisleX;
-                    const dz = state.visitingStall.position.z - aisleZ;
-                    state.transitionTargetYaw = Math.atan2(-dx, -dz);
-                } else {
-                    state.transitionTargetPos.set(0, EYE_HEIGHT, 12);
-                    state.transitionTargetYaw = 0;
-                }
-
-                state.transitionProgress = 0;
-                state.mode = 'RETURN_TRANSITION';
-
-                dom.stallReturnControls.classList.add('hidden');
-                dom.hallWalkControls.classList.remove('hidden');
-            }
-
-            // =====================================================================
-            // 12. DIRECTORY & HELP MODALS
-            // =====================================================================
-            function populateDirectory() {
-                dom.directoryList.innerHTML = '';
-                STALL_DATA.forEach((stall) => {
-                    const card = document.createElement('div');
-                    card.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white transition-colors';
-                    card.innerHTML = `
-            <div class="min-w-0">
-              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">${escapeHtml(stall.boothCode)} • ${escapeHtml(stall.category)}</div>
-              <div class="text-lg sm:text-xl font-bold text-slate-900">${escapeHtml(stall.name)}</div>
-              <div class="text-sm sm:text-base text-slate-700 mt-0.5">${escapeHtml(stall.tagline)}</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                data-action="walk-to"
-                data-id="${escapeHtml(stall.id)}"
-                class="walk-btn bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm sm:text-base px-3.5 py-2.5 rounded-xl border border-slate-300 cursor-pointer"
-              >
-                Walk To Stall
-              </button>
-              <button
-                type="button"
-                data-action="visit"
-                data-id="${escapeHtml(stall.id)}"
-                class="walk-btn bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm sm:text-base px-4 py-2.5 rounded-xl cursor-pointer"
-              >
-                Visit
-              </button>
-            </div>
-          `;
-                    dom.directoryList.appendChild(card);
-                });
-            }
-
-            function walkVisitorToStall(stall) {
-                if (!stall) return;
-                dom.directoryModal.classList.add('hidden');
-                if (state.mode === 'VISITING' || state.mode === 'VISIT_TRANSITION') {
-                    dom.stallVisitPanel.classList.add('hidden');
-                    dom.stallReturnControls.classList.add('hidden');
-                    dom.hallWalkControls.classList.remove('hidden');
-                }
-                state.mode = 'WALK';
-                state.visitingStall = null;
-                state.selectedStall = stall;
-
-                const approachX = stall.position.x < 0 ? -3.6 : 3.6;
-                const approachZ = stall.position.z;
-                if (!isPositionBlocked(approachX, approachZ)) {
-                    state.position.set(approachX, EYE_HEIGHT, approachZ);
-                }
-                const dx = stall.position.x - state.position.x;
-                const dz = stall.position.z - state.position.z;
-                state.yaw = Math.atan2(-dx, -dz);
-                state.pitch = 0;
-
-                camera.position.copy(state.position);
-                updateLocationAndStallPrompt();
-            }
-
             function escapeHtml(str) {
                 return String(str)
                     .replace(/&/g, '&amp;')
@@ -2190,25 +1887,235 @@
                     .replace(/"/g, '&quot;');
             }
 
-            // =====================================================================
-            // 13. CONTROLS & INPUT BINDINGS
-            // =====================================================================
-            function bindHoldButton(buttonEl, onStart, onEnd) {
-                const startHandler = (e) => {
-                    e.preventDefault();
-                    onStart();
-                };
-                const endHandler = (e) => {
-                    e.preventDefault();
-                    onEnd();
-                };
-
-                buttonEl.addEventListener('pointerdown', startHandler);
-                buttonEl.addEventListener('pointerup', endHandler);
-                buttonEl.addEventListener('pointerleave', endHandler);
-                buttonEl.addEventListener('pointercancel', endHandler);
+            function updateListenButtonUI() {
+                if (!dom.btnListen || !dom.listenBtnLabel) return;
+                if (state.isSpeaking) {
+                    dom.listenBtnLabel.textContent = 'Stop';
+                    dom.btnListen.classList.remove('bg-blue-700', 'hover:bg-blue-800');
+                    dom.btnListen.classList.add('bg-rose-600', 'hover:bg-rose-700');
+                } else {
+                    dom.listenBtnLabel.textContent = 'Listen';
+                    dom.btnListen.classList.remove('bg-rose-600', 'hover:bg-rose-700');
+                    dom.btnListen.classList.add('bg-blue-700', 'hover:bg-blue-800');
+                }
             }
 
+            function stopSpeaking() {
+                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                state.isSpeaking = false;
+                updateListenButtonUI();
+            }
+
+            function toggleSpeakCurrentStall() {
+                if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+                if (state.isSpeaking) {
+                    stopSpeaking();
+                    return;
+                }
+                const stall = state.visitingStall;
+                if (!stall) return;
+
+                window.speechSynthesis.cancel();
+                const text = `${stall.name}. ${stall.category}. ${stall.overview}`;
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.92;
+                utterance.onend = () => {
+                    state.isSpeaking = false;
+                    updateListenButtonUI();
+                };
+                utterance.onerror = () => {
+                    state.isSpeaking = false;
+                    updateListenButtonUI();
+                };
+
+                state.isSpeaking = true;
+                updateListenButtonUI();
+                window.speechSynthesis.speak(utterance);
+            }
+
+            function updateAutoTourButtonUI() {
+                if (!dom.btnAutoTour) return;
+                dom.btnAutoTour.setAttribute('aria-pressed', String(state.autoTourActive));
+                if (state.autoTourActive) {
+                    dom.autoTourIconPlay.classList.add('hidden');
+                    dom.autoTourIconPause.classList.remove('hidden');
+                    dom.autoTourLabel.textContent = 'Pause';
+                    dom.btnAutoTour.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                    dom.btnAutoTour.classList.add('bg-rose-600', 'hover:bg-rose-500');
+                } else {
+                    dom.autoTourIconPlay.classList.remove('hidden');
+                    dom.autoTourIconPause.classList.add('hidden');
+                    dom.autoTourLabel.textContent = 'Auto Tour';
+                    dom.btnAutoTour.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+                    dom.btnAutoTour.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                }
+            }
+
+            function setAutoTour(enabled) {
+                state.autoTourActive = enabled;
+                state.autoTourTimer = 0;
+                updateAutoTourButtonUI();
+
+                if (enabled && (state.mode === 'IDLE' || state.mode === 'DOME_ENTRY')) {
+                    const nextIdx = state.currentStallIndex < 0
+                        ? 0
+                        : (state.currentStallIndex + 1) % STALL_DATA.length;
+                    walkToStallByIndex(nextIdx);
+                }
+            }
+
+            function populateBrandStrip() {
+                if (!dom.brandStrip) return;
+                dom.brandStrip.innerHTML = '';
+
+                const centerBtn = document.createElement('button');
+                centerBtn.type = 'button';
+                centerBtn.dataset.action = 'center';
+                centerBtn.className = 'brand-pill is-active shrink-0 px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm sm:text-base border border-slate-600 cursor-pointer';
+                centerBtn.textContent = 'Hall View';
+                dom.brandStrip.appendChild(centerBtn);
+
+                STALL_DATA.forEach((stall, index) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.dataset.stallIndex = String(index);
+                    btn.className = 'brand-pill shrink-0 px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm sm:text-base border border-slate-600 cursor-pointer';
+                    btn.textContent = stall.name;
+                    dom.brandStrip.appendChild(btn);
+                });
+            }
+
+            function updateBrandStripActive() {
+                if (!dom.brandStrip) return;
+                const centerBtn = dom.brandStrip.querySelector('button[data-action="center"]');
+                if (centerBtn) {
+                    const isCenter = state.currentStallIndex < 0;
+                    centerBtn.classList.toggle('is-active', isCenter);
+                    if (isCenter) {
+                        centerBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                    }
+                }
+                const buttons = dom.brandStrip.querySelectorAll('button[data-stall-index]');
+                buttons.forEach((btn) => {
+                    const idx = Number(btn.dataset.stallIndex);
+                    const isActive = idx === state.currentStallIndex;
+                    btn.classList.toggle('is-active', isActive);
+                    if (isActive) {
+                        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                    }
+                });
+            }
+
+            function populateStallCard(stall) {
+                if (!stall) return;
+                dom.visitCategory.textContent = stall.category;
+                dom.visitCompanyTitle.textContent = stall.name;
+                dom.visitOverview.textContent = stall.overview;
+                dom.visitRepNote.textContent = stall.repNote;
+
+                dom.visitOfferings.innerHTML = '';
+                stall.offerings.forEach((item) => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800';
+                    li.innerHTML = `<span class="text-emerald-700 font-bold">✓</span><span>${escapeHtml(item)}</span>`;
+                    dom.visitOfferings.appendChild(li);
+                });
+            }
+
+            function buildSmoothWalkCurve(fromPos, stall) {
+                const start = new THREE.Vector3(fromPos.x, EYE_HEIGHT, fromPos.z);
+                const end = new THREE.Vector3(stall.viewPoint.x, EYE_HEIGHT, stall.viewPoint.z);
+                const points = [start];
+
+                const sameSide = (start.x < -1.5 && end.x < -1.5) || (start.x > 1.5 && end.x > 1.5);
+                const dist = start.distanceTo(end);
+
+                if (sameSide && dist > 1.0) {
+                    // Gently step out toward the aisle while walking along the same side
+                    const midZ = (start.z + end.z) * 0.5;
+                    const aislePull = start.x < 0 ? -2.1 : 2.1;
+                    points.push(new THREE.Vector3(aislePull, EYE_HEIGHT, midZ));
+                } else if (!sameSide && dist > 2.5) {
+                    // Smooth S-curve across the central running track
+                    const midZ1 = start.z + (end.z - start.z) * 0.35;
+                    const midZ2 = start.z + (end.z - start.z) * 0.65;
+                    points.push(new THREE.Vector3(start.x * 0.25, EYE_HEIGHT, midZ1));
+                    points.push(new THREE.Vector3(end.x * 0.25, EYE_HEIGHT, midZ2));
+                }
+
+                points.push(end);
+                const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.45);
+                const length = curve.getLength();
+                const duration = Math.max(1.35, Math.min(3.4, length / 4.2));
+                return { curve, duration };
+            }
+
+            function walkToStallByIndex(index) {
+                const safeIndex = ((index % STALL_DATA.length) + STALL_DATA.length) % STALL_DATA.length;
+                const stall = STALL_DATA[safeIndex];
+                if (!stall) return;
+
+                stopSpeaking();
+                dom.helpModal.classList.add('hidden');
+                dom.stallVisitPanel.classList.add('hidden');
+                if (dom.btnShowDetails) dom.btnShowDetails.classList.add('hidden');
+
+                state.currentStallIndex = safeIndex;
+                state.visitingStall = stall;
+                state.autoTourTimer = 0;
+                updateBrandStripActive();
+
+                const { curve, duration } = buildSmoothWalkCurve(state.position, stall);
+                state.walkCurve = curve;
+                state.walkDuration = duration;
+                state.walkProgress = 0;
+                state.walkStartYaw = state.yaw;
+
+                const dx = stall.viewPoint.lookX - stall.viewPoint.x;
+                const dz = stall.viewPoint.lookZ - stall.viewPoint.z;
+                state.walkTargetYaw = Math.atan2(-dx, -dz);
+                state.mode = 'WALK_TO_STALL';
+
+                dom.locationLabel.textContent = `Walking to ${stall.name}...`;
+            }
+
+            function walkToHallCenter() {
+                stopSpeaking();
+                dom.helpModal.classList.add('hidden');
+                dom.stallVisitPanel.classList.add('hidden');
+                if (dom.btnShowDetails) dom.btnShowDetails.classList.add('hidden');
+
+                state.currentStallIndex = -1;
+                state.visitingStall = null;
+                state.autoTourTimer = 0;
+                updateBrandStripActive();
+
+                const start = new THREE.Vector3(state.position.x, EYE_HEIGHT, state.position.z);
+                const end = new THREE.Vector3(0, EYE_HEIGHT, 12.5);
+                const points = [start];
+                if (start.distanceTo(end) > 3 && Math.abs(start.x) > 1.5) {
+                    points.push(new THREE.Vector3(start.x * 0.3, EYE_HEIGHT, (start.z + end.z) * 0.5));
+                }
+                points.push(end);
+
+                const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.45);
+                const length = curve.getLength();
+                state.walkCurve = curve;
+                state.walkDuration = Math.max(1.2, Math.min(3.0, length / 4.2));
+                state.walkProgress = 0;
+                state.walkStartYaw = state.yaw;
+                state.walkTargetYaw = 0;
+                state.mode = 'WALK_TO_STALL';
+
+                dom.locationLabel.textContent = 'Walking to Hall Center...';
+            }
+
+            // =====================================================================
+            // 11. CONTROLS & INPUT BINDINGS
+            // =====================================================================
             function setupControls() {
                 const shellEl = document.getElementById('app-shell');
 
@@ -2220,97 +2127,81 @@
                 }
                 syncDynamicLayout();
 
-                dom.btnMobileShowcase.addEventListener('click', () => {
-                    const enabled = document.body.classList.toggle('mobile-showcase-active');
-                    dom.btnMobileShowcase.setAttribute('aria-pressed', String(enabled));
-                    dom.mobileShowcaseLabel.textContent = enabled ? 'Full Screen' : 'Mobile View';
-                    syncDynamicLayout();
-                    requestAnimationFrame(syncDynamicLayout);
-                });
+                if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+                    if (dom.btnListen) dom.btnListen.classList.add('hidden');
+                }
 
-                dom.btnDismissBanner.addEventListener('click', () => {
-                    state.selectedStall = null;
-                    dom.nearbyBanner.classList.add('hidden');
-                    updateLocationAndStallPrompt();
-                });
-
-                bindHoldButton(
-                    dom.btnMoveForward,
-                    () => {
-                        if (state.mode === 'WALK') {
-                            state.selectedStall = null;
-                            state.activeMoveForward = true;
+                if (dom.btnMobileShowcase) {
+                    dom.btnMobileShowcase.addEventListener('click', () => {
+                        const enabled = document.body.classList.toggle('mobile-showcase-active');
+                        dom.btnMobileShowcase.setAttribute('aria-pressed', String(enabled));
+                        if (dom.mobileShowcaseLabel) {
+                            dom.mobileShowcaseLabel.textContent = enabled ? 'Full Screen' : 'Mobile View';
                         }
-                    },
-                    () => {
-                        state.activeMoveForward = false;
+                        syncDynamicLayout();
+                        requestAnimationFrame(syncDynamicLayout);
+                    });
+                }
+
+                dom.brandStrip.addEventListener('click', (e) => {
+                    const centerBtn = e.target.closest('button[data-action="center"]');
+                    if (centerBtn) {
+                        setAutoTour(false);
+                        walkToHallCenter();
+                        return;
                     }
-                );
-
-                bindHoldButton(
-                    dom.btnTurnLeft,
-                    () => {
-                        if (state.mode === 'WALK') state.activeTurnLeft = true;
-                    },
-                    () => {
-                        state.activeTurnLeft = false;
-                    }
-                );
-
-                bindHoldButton(
-                    dom.btnTurnRight,
-                    () => {
-                        if (state.mode === 'WALK') state.activeTurnRight = true;
-                    },
-                    () => {
-                        state.activeTurnRight = false;
-                    }
-                );
-
-                dom.btnStop.addEventListener('click', () => {
-                    stopAllMotion();
-                });
-
-                const triggerVisit = () => {
-                    const { stall: nearest, distance } = findClosestStall(state.position);
-                    const target = (nearest && distance <= NEAR_STALL_DISTANCE) ? nearest : state.selectedStall;
-                    if (target) {
-                        enterStallVisit(target);
-                    }
-                };
-                dom.btnVisitStall.addEventListener('click', triggerVisit);
-                dom.btnBannerVisit.addEventListener('click', triggerVisit);
-
-                dom.btnBackToExhibition.addEventListener('click', returnToExhibition);
-                dom.btnVisitBackTop.addEventListener('click', returnToExhibition);
-
-                dom.btnBrochureNote.addEventListener('click', () => {
-                    if (!state.visitingStall) return;
-                    dom.brochureConfirmation.textContent = `Noted "${state.visitingStall.name}" (${state.visitingStall.boothCode}) for your exhibition visit.`;
-                    dom.brochureConfirmation.classList.remove('hidden');
-                });
-
-                dom.btnDirectory.addEventListener('click', () => {
-                    stopAllMotion();
-                    dom.directoryModal.classList.remove('hidden');
-                });
-                dom.btnCloseDirectory.addEventListener('click', () => {
-                    dom.directoryModal.classList.add('hidden');
-                });
-                dom.directoryList.addEventListener('click', (e) => {
-                    const btn = e.target.closest('button[data-action]');
+                    const btn = e.target.closest('button[data-stall-index]');
                     if (!btn) return;
-                    const stall = STALL_DATA.find((s) => s.id === btn.dataset.id);
-                    if (!stall) return;
-                    if (btn.dataset.action === 'visit') {
-                        enterStallVisit(stall);
-                    } else if (btn.dataset.action === 'walk-to') {
-                        walkVisitorToStall(stall);
+                    const idx = Number(btn.dataset.stallIndex);
+                    if (!Number.isNaN(idx)) {
+                        setAutoTour(false);
+                        walkToStallByIndex(idx);
                     }
                 });
+
+                dom.btnPrevStall.addEventListener('click', () => {
+                    setAutoTour(false);
+                    const prevIdx = state.currentStallIndex <= 0
+                        ? STALL_DATA.length - 1
+                        : state.currentStallIndex - 1;
+                    walkToStallByIndex(prevIdx);
+                });
+
+                dom.btnNextStall.addEventListener('click', () => {
+                    setAutoTour(false);
+                    const nextIdx = state.currentStallIndex < 0
+                        ? 0
+                        : (state.currentStallIndex + 1) % STALL_DATA.length;
+                    walkToStallByIndex(nextIdx);
+                });
+
+                dom.btnAutoTour.addEventListener('click', () => {
+                    setAutoTour(!state.autoTourActive);
+                });
+
+                dom.btnListen.addEventListener('click', toggleSpeakCurrentStall);
+
+                dom.btnCloseCard.addEventListener('click', () => {
+                    stopSpeaking();
+                    dom.stallVisitPanel.classList.add('hidden');
+                    if (state.visitingStall && dom.btnShowDetails) {
+                        if (dom.showDetailsLabel) {
+                            dom.showDetailsLabel.textContent = `${state.visitingStall.name} Details`;
+                        }
+                        dom.btnShowDetails.classList.remove('hidden');
+                    }
+                });
+
+                if (dom.btnShowDetails) {
+                    dom.btnShowDetails.addEventListener('click', () => {
+                        if (!state.visitingStall) return;
+                        dom.btnShowDetails.classList.add('hidden');
+                        populateStallCard(state.visitingStall);
+                        dom.stallVisitPanel.classList.remove('hidden');
+                    });
+                }
 
                 dom.btnHelp.addEventListener('click', () => {
-                    stopAllMotion();
                     dom.helpModal.classList.remove('hidden');
                 });
                 dom.btnCloseHelp.addEventListener('click', () => {
@@ -2321,7 +2212,7 @@
                 const pointerNDC = new THREE.Vector2();
 
                 dom.canvas.addEventListener('pointerdown', (e) => {
-                    if (state.mode !== 'WALK') return;
+                    if (state.mode === 'DOME_ENTRY') return;
                     state.isPointerDragging = true;
                     state.pointerDownX = e.clientX;
                     state.pointerDownY = e.clientY;
@@ -2331,15 +2222,17 @@
                 });
 
                 window.addEventListener('pointermove', (e) => {
-                    if (!state.isPointerDragging || state.mode !== 'WALK') return;
+                    if (!state.isPointerDragging) return;
                     const dx = e.clientX - state.lastPointerX;
                     const dy = e.clientY - state.lastPointerY;
                     state.lastPointerX = e.clientX;
                     state.lastPointerY = e.clientY;
                     state.pointerMovedDistance += Math.hypot(dx, dy);
 
-                    state.yaw -= dx * 0.0042;
-                    state.pitch = Math.max(-0.32, Math.min(0.32, state.pitch - dy * 0.0025));
+                    if (state.mode === 'IDLE' || state.mode === 'VISITING') {
+                        state.yaw -= dx * 0.0042;
+                        state.pitch = Math.max(-0.28, Math.min(0.28, state.pitch - dy * 0.0025));
+                    }
                 });
 
                 window.addEventListener('pointerup', (e) => {
@@ -2347,27 +2240,24 @@
                     const wasTap = state.pointerMovedDistance < 8;
                     state.isPointerDragging = false;
 
-                    if (wasTap && state.mode === 'WALK') {
-                        if (!isWebGLReady) {
-                            const { stall: nearest, distance } = findClosestStall(state.position);
-                            if (nearest && distance <= NEAR_STALL_DISTANCE * 1.4) {
-                                state.selectedStall = nearest;
-                                updateLocationAndStallPrompt();
-                            }
-                            return;
-                        }
+                    if (wasTap && isWebGLReady && state.mode !== 'DOME_ENTRY') {
                         const rect = dom.canvas.getBoundingClientRect();
                         pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
                         pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
                         raycaster.setFromCamera(pointerNDC, camera);
 
-                        const meshes = Array.from(stallInteractiveObjects.keys());
-                        const hits = raycaster.intersectObjects(meshes, false);
+                        if (!cachedInteractiveMeshes) {
+                            cachedInteractiveMeshes = Array.from(stallInteractiveObjects.keys());
+                        }
+                        const hits = raycaster.intersectObjects(cachedInteractiveMeshes, false);
                         if (hits.length > 0) {
                             const hitStall = stallInteractiveObjects.get(hits[0].object);
                             if (hitStall) {
-                                state.selectedStall = hitStall;
-                                updateLocationAndStallPrompt();
+                                const idx = STALL_DATA.indexOf(hitStall);
+                                if (idx !== -1) {
+                                    setAutoTour(false);
+                                    walkToStallByIndex(idx);
+                                }
                             }
                         }
                     }
@@ -2377,30 +2267,27 @@
                     if (e.key === 'Escape') {
                         if (!dom.helpModal.classList.contains('hidden')) {
                             dom.helpModal.classList.add('hidden');
-                            return;
+                        } else if (!dom.stallVisitPanel.classList.contains('hidden')) {
+                            stopSpeaking();
+                            dom.stallVisitPanel.classList.add('hidden');
                         }
-                        if (!dom.directoryModal.classList.contains('hidden')) {
-                            dom.directoryModal.classList.add('hidden');
-                            return;
-                        }
-                        if (state.mode === 'VISITING' || state.mode === 'VISIT_TRANSITION') {
-                            returnToExhibition();
-                            return;
-                        }
+                    } else if (e.key === 'ArrowRight') {
+                        setAutoTour(false);
+                        const nextIdx = state.currentStallIndex < 0 ? 0 : (state.currentStallIndex + 1) % STALL_DATA.length;
+                        walkToStallByIndex(nextIdx);
+                    } else if (e.key === 'ArrowLeft') {
+                        setAutoTour(false);
+                        const prevIdx = state.currentStallIndex <= 0 ? STALL_DATA.length - 1 : state.currentStallIndex - 1;
+                        walkToStallByIndex(prevIdx);
                     }
-                    state.keysPressed.add(e.key.toLowerCase());
                 });
 
-                window.addEventListener('keyup', (e) => {
-                    state.keysPressed.delete(e.key.toLowerCase());
-                });
-
-                window.addEventListener('blur', stopAllMotion);
+                window.addEventListener('blur', stopSpeaking);
                 window.addEventListener('resize', syncDynamicLayout);
             }
 
             // =====================================================================
-            // 14. ANIMATION LOOP & FRAME UPDATE
+            // 12. ANIMATION LOOP & FRAME UPDATE
             // =====================================================================
             let lastTime = performance.now();
 
@@ -2413,13 +2300,11 @@
             function animate(now) {
                 requestAnimationFrame(animate);
 
-                syncDynamicLayout();
-
                 const dt = Math.min((now - lastTime) / 1000, 0.05);
                 lastTime = now;
 
                 if (state.mode === 'DOME_ENTRY') {
-                    state.domeEntryProgress = Math.min(1, state.domeEntryProgress + dt * 0.42);
+                    state.domeEntryProgress = Math.min(1, state.domeEntryProgress + dt * 0.48);
                     const t = state.domeEntryProgress;
                     const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
@@ -2427,8 +2312,8 @@
                     const endZ = 14.5;
                     state.position.x = 0;
                     state.position.z = startZ + (endZ - startZ) * ease;
-                    state.yaw = Math.sin(ease * Math.PI) * 0.14;
-                    state.pitch = Math.sin(ease * Math.PI) * 0.06;
+                    state.yaw = Math.sin(ease * Math.PI) * 0.12;
+                    state.pitch = Math.sin(ease * Math.PI) * 0.05;
                     state.walkBobPhase += dt * 6.5;
 
                     const bobOffset = Math.sin(state.walkBobPhase) * 0.015;
@@ -2441,76 +2326,79 @@
                         state.position.set(0, EYE_HEIGHT, endZ);
                         state.yaw = 0;
                         state.pitch = 0;
-                        state.mode = 'WALK';
+                        state.mode = 'IDLE';
                         camera.position.copy(state.position);
                         camera.rotation.set(0, 0, 0);
+                        dom.locationLabel.textContent = 'Entrance • Tap Auto Tour or a Brand';
+                    }
+                } else if (state.mode === 'WALK_TO_STALL' && state.walkCurve) {
+                    state.walkProgress = Math.min(1, state.walkProgress + dt / state.walkDuration);
+                    const t = state.walkProgress;
+                    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+                    const pos = state.walkCurve.getPointAt(ease);
+                    const tangent = state.walkCurve.getTangentAt(Math.min(0.999, ease));
+                    state.position.copy(pos);
+
+                    // Natural human gaze: look along walking curve, smoothly turning to face the stall at the end
+                    const pathYaw = Math.atan2(-tangent.x, -tangent.z);
+                    let desiredYaw = pathYaw;
+                    if (ease < 0.25) {
+                        const blend = ease / 0.25;
+                        const smoothBlend = blend * blend * (3 - 2 * blend);
+                        desiredYaw = state.walkStartYaw + normalizeAngle(pathYaw - state.walkStartYaw) * smoothBlend;
+                    } else if (ease > 0.62) {
+                        const blend = (ease - 0.62) / 0.38;
+                        const smoothBlend = blend * blend * (3 - 2 * blend);
+                        desiredYaw = pathYaw + normalizeAngle(state.walkTargetYaw - pathYaw) * smoothBlend;
                     }
 
-                    updateLocationAndStallPrompt();
-                } else if (state.mode === 'WALK') {
-                    const turnLeft = state.activeTurnLeft || state.keysPressed.has('arrowleft') || state.keysPressed.has('a');
-                    const turnRight = state.activeTurnRight || state.keysPressed.has('arrowright') || state.keysPressed.has('d');
-                    const moveForward = state.activeMoveForward || state.keysPressed.has('arrowup') || state.keysPressed.has('w');
+                    state.yaw = desiredYaw;
+                    state.pitch *= (1 - Math.min(1, dt * 6));
 
-                    if (turnLeft) {
-                        state.yaw += TURN_SPEED * dt;
-                    }
-                    if (turnRight) {
-                        state.yaw -= TURN_SPEED * dt;
-                    }
+                    // Gentle walking step bob that fades in & out smoothly
+                    state.walkBobPhase += dt * 7.5;
+                    const bobEnvelope = Math.sin(Math.PI * ease);
+                    const bobOffset = Math.sin(state.walkBobPhase) * 0.012 * bobEnvelope;
 
-                    let moved = false;
-                    if (moveForward) {
-                        const forwardX = -Math.sin(state.yaw);
-                        const forwardZ = -Math.cos(state.yaw);
-                        moved = moveVisitorSafely(forwardX * WALK_SPEED * dt, forwardZ * WALK_SPEED * dt);
-                    }
-
-                    if (moved) {
-                        state.walkBobPhase += dt * 7.5;
-                    } else {
-                        state.walkBobPhase *= 0.85;
-                    }
-
-                    const bobOffset = moved ? Math.sin(state.walkBobPhase) * 0.018 : 0;
                     camera.position.set(state.position.x, EYE_HEIGHT + bobOffset, state.position.z);
                     camera.rotation.y = state.yaw;
                     camera.rotation.x = state.pitch;
                     camera.rotation.z = 0;
 
-                    updateLocationAndStallPrompt();
-                } else if (state.mode === 'VISIT_TRANSITION' || state.mode === 'RETURN_TRANSITION') {
-                    state.transitionProgress = Math.min(1, state.transitionProgress + dt * 1.45);
-                    const t = state.transitionProgress;
-                    const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                    if (state.walkProgress >= 1) {
+                        state.yaw = state.walkTargetYaw;
+                        state.pitch = 0;
+                        camera.position.set(state.position.x, EYE_HEIGHT, state.position.z);
+                        camera.rotation.set(0, state.yaw, 0);
 
-                    camera.position.lerpVectors(state.transitionStartPos, state.transitionTargetPos, ease);
-                    const diffYaw = normalizeAngle(state.transitionTargetYaw - state.transitionStartYaw);
-                    state.yaw = state.transitionStartYaw + diffYaw * ease;
-                    state.pitch *= (1 - ease);
-
-                    camera.rotation.y = state.yaw;
+                        if (state.visitingStall) {
+                            state.mode = 'VISITING';
+                            dom.locationLabel.textContent = `${state.visitingStall.name} • ${state.visitingStall.category}`;
+                            populateStallCard(state.visitingStall);
+                            dom.stallVisitPanel.classList.remove('hidden');
+                        } else {
+                            state.mode = 'IDLE';
+                            dom.locationLabel.textContent = 'Hall Center • Drag to look around';
+                        }
+                        state.autoTourTimer = 0;
+                    }
+                } else if (state.mode === 'VISITING') {
+                    const gentleSway = state.isPointerDragging ? 0 : Math.sin(now * 0.0012) * 0.012;
+                    camera.rotation.y = state.yaw + gentleSway;
                     camera.rotation.x = state.pitch;
                     camera.rotation.z = 0;
 
-                    if (state.transitionProgress >= 1) {
-                        if (state.mode === 'VISIT_TRANSITION') {
-                            state.mode = 'VISITING';
-                            dom.nearbyBanner.classList.add('hidden');
-                            updateLocationAndStallPrompt();
-                        } else {
-                            state.position.copy(state.transitionTargetPos);
-                            camera.position.copy(state.position);
-                            state.visitingStall = null;
-                            state.selectedStall = null;
-                            state.mode = 'WALK';
-                            updateLocationAndStallPrompt();
+                    if (state.autoTourActive && !state.isSpeaking) {
+                        state.autoTourTimer += dt;
+                        if (state.autoTourTimer >= AUTO_TOUR_DWELL_SECONDS) {
+                            const nextIdx = (state.currentStallIndex + 1) % STALL_DATA.length;
+                            walkToStallByIndex(nextIdx);
                         }
                     }
-                } else if (state.mode === 'VISITING') {
-                    const gentleSway = Math.sin(now * 0.0012) * 0.015;
-                    camera.rotation.y = state.yaw + gentleSway;
-                    camera.rotation.x = 0;
+                } else {
+                    camera.rotation.y = state.yaw;
+                    camera.rotation.x = state.pitch;
                     camera.rotation.z = 0;
                 }
 
@@ -2522,7 +2410,7 @@
             }
 
             // =====================================================================
-            // 15. INITIALIZATION & CLEAN LOADING STATE
+            // 13. INITIALIZATION & CLEAN LOADING STATE
             // =====================================================================
             function updateLoading(percent, message) {
                 if (dom.loadingBar) {
@@ -2568,13 +2456,12 @@
                         buildExhibitionStall(stall, idx);
                     });
 
-                    updateLoading(85, 'Preparing accessible controls and brand directory...');
-                    populateDirectory();
+                    updateLoading(85, 'Preparing 1-tap tour controls...');
+                    populateBrandStrip();
                     setupControls();
 
                     camera.position.copy(state.position);
                     camera.rotation.y = state.yaw;
-                    updateLocationAndStallPrompt();
 
                     updateLoading(100, 'Ready to explore.');
 
@@ -2584,9 +2471,8 @@
                 } catch (err) {
                     console.error('Exhibition initialization error:', err);
                     try {
-                        populateDirectory();
+                        populateBrandStrip();
                         setupControls();
-                        updateLocationAndStallPrompt();
                         startRenderLoop();
                     } catch (fallbackErr) {
                         console.error('Fallback recovery error:', fallbackErr);
