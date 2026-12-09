@@ -2,7 +2,7 @@ import { FALLBACK_STALLS } from './fallbackStalls';
 
 export const DEFAULT_EVENT = {
   id: 'vem-expo-2026',
-  name: 'Global Virtual Expo 2026',
+  name: 'Global Virtual Expo',
   dates: 'Dec 15 – Dec 18, 2026',
   entryType: 'Free Entry',
   tagline: 'Meet brands from around the world in an interactive 3D exhibition',
@@ -182,7 +182,7 @@ export function buildFairFromTemplate(templateId) {
     return {
       event: {
         id: `fair-${Date.now()}`,
-        name: 'My Custom Virtual Fair 2026',
+        name: 'My Custom Virtual Fair',
         dates: 'Custom Dates',
         entryType: 'Free Entry',
         tagline: 'Welcome to our custom 3D virtual exhibition',
@@ -278,7 +278,7 @@ export function buildFairFromTemplate(templateId) {
     return {
       event: {
         id: `fair-${Date.now()}`,
-        name: 'Home & Property Fair 2026',
+        name: 'Home & Property Fair',
         dates: 'Feb 5 – Feb 8, 2027',
         entryType: 'Free Entry',
         tagline: 'Explore top builders and dream homes in 3D',
