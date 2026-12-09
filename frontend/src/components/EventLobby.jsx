@@ -1,5 +1,6 @@
 import { BrandMark } from './BrandMark';
 import { getInitials } from '../theme/brand';
+import { DEFAULT_EVENT } from '../data/fallbackHalls';
 
 // vFairs-style lobby: branded nav bar, a big event banner (host's own image or brand
 // gradient), clean "Explore" cards for each area, and a wall of exhibitors.
@@ -83,7 +84,8 @@ export function EventLobby({
   const allStalls = halls.flatMap((h) => h.stalls);
   const totalStalls = allStalls.length;
   const visitorName = user && !user.isGuest ? user.name.split(' ')[0] : '';
-  const eventName = eventConfig?.name || 'Grand Sports Expo 2026';
+  const eventName = eventConfig?.name || DEFAULT_EVENT.name;
+  const organizer = eventConfig?.organizer || DEFAULT_EVENT.organizer;
   const welcomeText = eventConfig?.welcomeMessage || 'Sit back. We will take you to every stall, one by one.';
   const bannerUrl = eventConfig?.bannerUrl || '';
   const featured = allStalls.filter((s) => s.status !== 'available').slice(0, 12);
@@ -97,7 +99,7 @@ export function EventLobby({
           <div className="flex items-center gap-3 min-w-0">
             <BrandMark eventConfig={eventConfig} size={44} />
             <div className="min-w-0 leading-tight">
-              <div className="text-sm font-semibold brand-text truncate">{eventConfig?.organizer || 'VEM Events'}</div>
+              <div className="text-sm font-semibold brand-text truncate">{organizer}</div>
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">{eventName}</h1>
             </div>
           </div>
@@ -308,7 +310,7 @@ export function EventLobby({
       <footer className="border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom,0px)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-base text-slate-500">
           <span>
-            Organised by <strong className="text-slate-700">{eventConfig?.organizer || 'VEM Events'}</strong>
+            Organised by <strong className="text-slate-700">{organizer}</strong>
           </span>
           <span>{eventName}</span>
         </div>

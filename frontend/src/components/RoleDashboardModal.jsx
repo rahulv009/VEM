@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   BOOTH_STYLES,
   buildFairFromTemplate,
+  DEFAULT_EVENT,
   HALL_LAYOUTS,
   HALL_THEMES,
   SPORT_TYPES,
@@ -151,11 +152,11 @@ export function RoleDashboardModal({
     setStatusMsg('');
     try {
       const updated = await updateEventConfig({
-        name: evName.trim() || 'Grand Sports Expo 2026',
+        name: evName.trim() || DEFAULT_EVENT.name,
         dates: evDates.trim(),
         entryType: evEntryType,
         tagline: evTagline.trim(),
-        organizer: evOrganizer.trim() || 'VEM Events',
+        organizer: evOrganizer.trim() || DEFAULT_EVENT.organizer,
         primaryColor: brandDraft.primaryColor,
         accentColor: brandDraft.accentColor,
         logoUrl: brandDraft.logoUrl.trim(),

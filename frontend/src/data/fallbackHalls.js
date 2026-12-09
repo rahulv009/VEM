@@ -2,10 +2,10 @@ import { FALLBACK_STALLS } from './fallbackStalls';
 
 export const DEFAULT_EVENT = {
   id: 'vem-expo-2026',
-  name: 'Grand Sports Expo 2026',
+  name: 'Global Virtual Expo 2026',
   dates: 'Dec 15 – Dec 18, 2026',
   entryType: 'Free Entry',
-  tagline: 'Explore global brands in an interactive 3D exhibition',
+  tagline: 'Meet brands from around the world in an interactive 3D exhibition',
   organizer: 'VEM Events',
 };
 
@@ -155,7 +155,7 @@ export function generateBoothSlots(
 export const FALLBACK_HALLS = [
   {
     id: 'sports-dome-1',
-    name: 'Grand Sports Dome',
+    name: 'Sports & Fitness Hall',
     subtitle: 'Global Sports Brands & Equipment',
     hallTheme: 'sports-dome',
     layoutType: 'aisle',
