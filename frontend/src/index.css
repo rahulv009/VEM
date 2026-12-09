@@ -1,0 +1,524 @@
+@import "tailwindcss";
+
+/* Senior-friendly base: every rem-based size (text, spacing, buttons) grows ~12% */
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (min-width: 640px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+/* Never let small labels drop below a readable size */
+.text-xs,
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 0.9rem !important;
+  line-height: 1.35rem !important;
+}
+
+/* Clear keyboard focus ring for anyone using Tab */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 4px solid #f59e0b;
+  outline-offset: 3px;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #1e242b;
+  color: #18202a;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* iOS: typing must stay possible, and inputs under 16px make Safari zoom in */
+input,
+textarea,
+select,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  font-size: max(16px, 1em);
+}
+
+#exhibition-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 100%;
+  min-height: 100%;
+  touch-action: none;
+}
+
+.walk-btn {
+  min-height: 56px;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.walk-btn:active {
+  transform: scale(0.97);
+}
+
+.calm-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.calm-scroll::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+
+.calm-scroll::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+
+.brand-strip-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.brand-strip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.brand-pill {
+  min-height: 52px;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.brand-pill:active {
+  transform: scale(0.96);
+}
+
+.brand-pill.is-active {
+  background-color: var(--brand-primary);
+  color: var(--brand-on-primary);
+  border-color: var(--brand-primary);
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+}
+
+/* ------------------------------------------------------------------
+   Brand theme (set by the host in Host Studio → Branding).
+   App.jsx writes the real values onto #app-shell; these are defaults.
+------------------------------------------------------------------- */
+#app-shell {
+  --brand-primary: #1d4ed8;
+  --brand-primary-dark: #13328c;
+  --brand-primary-tint: #e4ebfb;
+  --brand-on-primary: #ffffff;
+  --brand-accent: #f59e0b;
+  --brand-accent-tint: #fdecce;
+  --brand-on-accent: #0f172a;
+}
+
+.brand-bg {
+  background-color: var(--brand-primary);
+  color: var(--brand-on-primary);
+}
+
+.brand-accent-bg {
+  background-color: var(--brand-accent);
+  color: var(--brand-on-accent);
+}
+
+.brand-tint-bg {
+  background-color: var(--brand-primary-tint);
+  color: var(--brand-primary-dark);
+}
+
+.brand-text {
+  color: var(--brand-primary);
+}
+
+.brand-border {
+  border-color: var(--brand-primary);
+}
+
+.brand-bg,
+.brand-accent-bg {
+  transition: filter 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+@media (hover: hover) {
+  .brand-bg:hover,
+  .brand-accent-bg:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.brand-hero {
+  background-color: var(--brand-primary-dark);
+  background-image: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-primary-dark) 100%);
+  color: #ffffff;
+}
+
+/* Darken the bottom of a banner photo so the white text on it stays readable */
+.brand-hero-shade {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.55) 55%, rgba(15, 23, 42, 0.85) 100%);
+}
+
+/* vFairs-style clean nav link with a brand underline */
+.nav-link {
+  position: relative;
+}
+
+.nav-link.is-active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--brand-primary);
+}
+
+/* Comfortable, consistent touch targets for form fields on every device */
+input:not([type='color']):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select {
+  min-height: 44px;
+}
+
+/* ------------------------------------------------------------------
+   Dynamic layout
+   App.jsx measures the real top bar / bottom controls heights and
+   writes them to --topbar-h / --controls-h on #app-shell, so the
+   stall card always fits the space between them on any device.
+   ExhibitionCanvas toggles .is-compact-ui (narrow) and .is-short-ui
+   (landscape phone) from the shell size, so the desktop
+   Phone Preview frame behaves exactly like a real phone.
+------------------------------------------------------------------- */
+#app-shell {
+  --topbar-h: 80px;
+  --controls-h: 150px;
+  --gap: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+#top-bar {
+  padding-top: calc(10px + var(--safe-top));
+  padding-bottom: 10px;
+  padding-left: calc(16px + var(--safe-left));
+  padding-right: calc(16px + var(--safe-right));
+}
+
+#top-bar .walk-btn {
+  min-height: 48px;
+}
+
+.short-label {
+  display: none;
+}
+
+#controls-bar {
+  padding-left: calc(12px + var(--safe-left));
+  padding-right: calc(12px + var(--safe-right));
+}
+
+/* Stall card: sits right above the bottom controls, never under the top bar */
+#stall-visit-panel {
+  bottom: calc(var(--controls-h) + var(--gap));
+  max-height: min(46vh, calc(100% - var(--topbar-h) - var(--controls-h) - var(--gap) * 2));
+}
+
+#btn-show-details {
+  bottom: calc(var(--controls-h) + var(--gap));
+  max-width: calc(100% - 24px);
+}
+
+@media (min-width: 1024px) {
+  #app-shell:not(.is-compact-ui) #stall-visit-panel {
+    top: calc(var(--topbar-h) + var(--gap));
+    max-height: none;
+  }
+}
+
+/* ---------- Compact (phones in portrait, Phone Preview frame) ---------- */
+#app-shell.is-compact-ui {
+  --gap: 8px;
+}
+
+#app-shell.is-compact-ui #top-bar {
+  padding: calc(8px + var(--safe-top)) calc(8px + var(--safe-right)) 8px calc(8px + var(--safe-left));
+}
+
+/* Row 1: Lobby on the left, actions on the right. Row 2: event logo + where-am-I */
+#app-shell.is-compact-ui #top-bar-inner {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-areas:
+    'lobby lobby actions'
+    'brand location location';
+  align-items: center;
+  gap: 6px 8px;
+}
+
+#app-shell.is-compact-ui #top-left-group {
+  display: contents;
+}
+
+#app-shell.is-compact-ui #top-brand {
+  grid-area: brand;
+}
+
+#app-shell.is-compact-ui #btn-lobby {
+  grid-area: lobby;
+  justify-self: start;
+}
+
+#app-shell.is-compact-ui .full-label {
+  display: none;
+}
+
+#app-shell.is-compact-ui .short-label {
+  display: inline;
+}
+
+#app-shell.is-compact-ui #top-actions {
+  grid-area: actions;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+#app-shell.is-compact-ui #location-pill {
+  grid-area: location;
+  padding: 6px 12px;
+  gap: 8px;
+}
+
+#app-shell.is-compact-ui #location-label {
+  font-size: 16px;
+}
+
+#app-shell.is-compact-ui #top-bar .walk-btn {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+
+#app-shell.is-compact-ui #stall-visit-panel {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  max-width: none;
+  /* cancel Tailwind's -translate-x-1/2 (resetting its variable survives CSS minification) */
+  --tw-translate-x: 0px;
+  --tw-translate-y: 0px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border-width: 1px;
+}
+
+#app-shell.is-compact-ui #visit-company-title {
+  font-size: 21px;
+}
+
+#app-shell.is-compact-ui #btn-listen,
+#app-shell.is-compact-ui #btn-close-card {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 16px;
+  border-radius: 12px;
+}
+
+#app-shell.is-compact-ui #btn-close-card {
+  width: 44px;
+  padding: 0;
+}
+
+#app-shell.is-compact-ui #visit-overview {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#app-shell.is-compact-ui #visit-offerings {
+  grid-template-columns: 1fr;
+  gap: 6px;
+  font-size: 15px;
+}
+
+#app-shell.is-compact-ui #stall-visit-panel .walk-btn {
+  min-height: 46px;
+  font-size: 16px;
+}
+
+#app-shell.is-compact-ui #btn-show-details {
+  min-height: 46px;
+  padding: 6px 18px;
+  font-size: 16px;
+}
+
+#app-shell.is-compact-ui #controls-bar {
+  padding: 8px calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+}
+
+#app-shell.is-compact-ui #controls-inner {
+  gap: 8px;
+}
+
+#app-shell.is-compact-ui #controls-bar .brand-pill {
+  min-height: 42px;
+  padding: 4px 14px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+
+#app-shell.is-compact-ui #tour-action-row {
+  gap: 6px;
+}
+
+#app-shell.is-compact-ui #tour-action-row .walk-btn {
+  min-height: 50px;
+  padding: 6px 4px;
+  font-size: 17px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+
+/* Narrow phones: drop the small icons, keep the words */
+@media (max-width: 390px) {
+  #app-shell.is-compact-ui #top-bar .walk-btn svg {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  #app-shell.is-compact-ui #tour-action-row .walk-btn svg {
+    display: none;
+  }
+}
+
+/* ---------- Short (phones in landscape) ---------- */
+#app-shell.is-short-ui {
+  --gap: 6px;
+}
+
+#app-shell.is-short-ui #top-bar {
+  padding-top: calc(6px + var(--safe-top));
+  padding-bottom: 6px;
+}
+
+#app-shell.is-short-ui #top-bar-inner {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#app-shell.is-short-ui #top-left-group {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#app-shell.is-short-ui #top-bar .walk-btn,
+#app-shell.is-short-ui #tour-action-row .walk-btn {
+  min-height: 40px;
+  padding: 2px 12px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+
+#app-shell.is-short-ui #location-pill {
+  padding: 4px 10px;
+}
+
+#app-shell.is-short-ui .full-label {
+  display: none;
+}
+
+#app-shell.is-short-ui .short-label {
+  display: inline;
+}
+
+#app-shell.is-short-ui #location-label {
+  font-size: 15px;
+}
+
+/* Hide the long brand list in landscape: Back / Tour / Next + Map are enough */
+#app-shell.is-short-ui #brand-strip {
+  display: none;
+}
+
+#app-shell.is-short-ui #controls-bar {
+  padding-top: 6px;
+  padding-bottom: calc(6px + var(--safe-bottom));
+}
+
+#app-shell.is-short-ui #controls-inner {
+  max-width: 560px;
+}
+
+/* Card becomes a side panel on the right so the stall stays visible on the left */
+#app-shell.is-short-ui #stall-visit-panel {
+  left: auto;
+  right: calc(8px + var(--safe-right));
+  width: min(48%, 420px);
+  /* cancel Tailwind's -translate-x-1/2 (resetting its variable survives CSS minification) */
+  --tw-translate-x: 0px;
+  --tw-translate-y: 0px;
+  top: calc(var(--topbar-h) + var(--gap));
+  bottom: calc(var(--controls-h) + var(--gap));
+  max-height: none;
+  padding: 10px 12px;
+}
+
+#app-shell.is-short-ui #visit-company-title {
+  font-size: 19px;
+}
+
+#app-shell.is-short-ui #btn-listen,
+#app-shell.is-short-ui #btn-close-card {
+  min-height: 40px;
+  font-size: 15px;
+}
+
+#app-shell.is-short-ui #btn-close-card {
+  width: 40px;
+}
+
+#app-shell.is-short-ui #visit-overview,
+#app-shell.is-short-ui #visit-offerings {
+  font-size: 15px;
+}
+
+#app-shell.is-short-ui #btn-show-details {
+  left: auto;
+  right: calc(8px + var(--safe-right));
+  /* cancel Tailwind's -translate-x-1/2 (resetting its variable survives CSS minification) */
+  --tw-translate-x: 0px;
+  --tw-translate-y: 0px;
+  min-height: 40px;
+  font-size: 15px;
+  padding: 4px 14px;
+}
