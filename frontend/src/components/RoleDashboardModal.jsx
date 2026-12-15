@@ -73,6 +73,7 @@ export function RoleDashboardModal({
   const [hallTheme, setHallTheme] = useState('convention');
   const [layoutType, setLayoutType] = useState('u-shape');
   const [trackColor, setTrackColor] = useState('#1e3a5f');
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null); // hall waiting for "Yes, delete"
 
   // Exhibitor: Book & Pay
   const [bookingHallId, setBookingHallId] = useState('');
@@ -209,13 +210,16 @@ export function RoleDashboardModal({
   }
 
   async function handleDeleteHall(hallId) {
+    setConfirmDeleteId(null);
+    // An event always keeps at least one hall, so visitors have somewhere to go
     if (halls.length <= 1) return;
+    const deleted = halls.find((h) => h.id === hallId);
     const nextHalls = await deleteHallApi(hallId);
     onHallsChange(nextHalls);
     if (activeHallId === hallId && nextHalls[0]) {
       onSelectHall(nextHalls[0].id);
     }
-    setStatusMsg('Hall deleted.');
+    setStatusMsg(`${deleted?.name || 'Hall'} deleted.`);
   }
 
   async function handleConfirmBooking(e) {
@@ -527,6 +531,96 @@ export function RoleDashboardModal({
           {/* HOST TAB 2: HALLS, STALL COUNT & PRICING */}
           {tab === 'halls' && isHost && (
             <div className="space-y-5">
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Your Event Halls</h3>
+                {halls.map((h) => {
+                  const booked = h.stalls.filter((s) => s.status === 'booked').length;
+                  const confirming = confirmDeleteId === h.id;
+                  const onlyHall = halls.length <= 1;
+                  return (
+                    <div key={h.id} className="p-3 rounded-xl border border-slate-200 bg-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 truncate">{h.name}</div>
+                        <div className="text-xs text-slate-500">
+                          {booked}/{h.stalls.length} booked • Std ₹{Number(h.standardPrice || 5000).toLocaleString('en-IN')} / Prem ₹{Number(h.premiumPrice || 10000).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectHall(h.id);
+                            onClose();
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                            h.id === activeHallId
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-slate-900 text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          {h.id === activeHallId ? 'Active' : 'Open 3D'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(confirming ? null : h.id)}
+                          aria-expanded={confirming}
+                          className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                    {confirming && (
+                      <div role="alert" className="mt-3 rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm">
+                        {onlyHall ? (
+                          <>
+                            <p className="text-rose-800">
+                              This is the only hall in your event, and visitors need at least one hall. Create
+                              another hall first, then you can delete this one.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="mt-2 px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 cursor-pointer"
+                            >
+                              OK
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-rose-800">
+                              Delete <strong>{h.name}</strong>?
+                              {booked > 0
+                                ? ` Its ${booked} booked stall${booked === 1 ? '' : 's'} will be removed too.`
+                                : ''}{' '}
+                              This cannot be undone.
+                            </p>
+                            <div className="mt-2 flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteHall(h.id)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+                              >
+                                Yes, delete hall
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    </div>
+                  );
+                })}
+              </div>
+
               <form onSubmit={handleCreateHall} className="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                 <h3 className="font-bold text-slate-900">Create New Hall &amp; Set Stall Pricing</h3>
                 <input
@@ -639,51 +733,6 @@ export function RoleDashboardModal({
                   {saving ? 'Creating...' : `+ Create Hall with ${hallStallCount} Stalls`}
                 </button>
               </form>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Your Event Halls</h3>
-                {halls.map((h) => {
-                  const booked = h.stalls.filter((s) => s.status === 'booked').length;
-                  return (
-                    <div
-                      key={h.id}
-                      className="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 truncate">{h.name}</div>
-                        <div className="text-xs text-slate-500">
-                          {booked}/{h.stalls.length} booked • Std ₹{Number(h.standardPrice || 5000).toLocaleString('en-IN')} / Prem ₹{Number(h.premiumPrice || 10000).toLocaleString('en-IN')}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onSelectHall(h.id);
-                            onClose();
-                          }}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                            h.id === activeHallId
-                              ? 'bg-amber-400 text-slate-950'
-                              : 'bg-slate-900 text-white hover:bg-slate-800'
-                          }`}
-                        >
-                          {h.id === activeHallId ? 'Active' : 'Open 3D'}
-                        </button>
-                        {halls.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteHall(h.id)}
-                            className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
           )}
 

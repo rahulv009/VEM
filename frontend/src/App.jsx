@@ -300,6 +300,7 @@ function ExhibitionApp() {
         ref={canvasRef}
         activeHall={activeHall}
         stalls={stalls}
+        eventConfig={eventConfig}
         shellRef={shellRef}
         onLoadProgress={handleLoadProgress}
         onLocationChange={setLocationLabel}

@@ -1,9 +1,89 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import * as THREE from 'three';
-import { buildConventionHall, getHallSkyColor, HALL_LENGTH, HALL_WIDTH } from '../three/hallBuilder';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildModernHall, getModernHallLayout, HALL_ATMOSPHERE } from '../three/modernHall';
+import { createCrowd } from '../three/people';
 import { buildExhibitionStall } from '../three/stallBuilder';
 
 const EYE_HEIGHT = 1.65;
+const ENTRY_SPEED = 0.26; // the arrival fly-in takes about 4 seconds
+const ENTRY_START_PITCH = -0.2; // looking down over the hall while flying in
+
+// Phones and tablets (iOS/Android) get a lighter render
+function detectTouchDevice() {
+  return (
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
+  );
+}
+
+function applyHallAtmosphere(scene) {
+  scene.background = new THREE.Color(HALL_ATMOSPHERE.color);
+  scene.fog = new THREE.Fog(HALL_ATMOSPHERE.color, HALL_ATMOSPHERE.near, HALL_ATMOSPHERE.far);
+}
+
+// Where the visitor stands for the "whole hall" view: at the entrance, stepping
+// back on narrow (portrait phone) screens so both rows of stalls stay in view
+function getHallViewZ(layout, hall, camera) {
+  if (hall?.layoutType === 'ring') return 0;
+  let z = layout.entryEndZ;
+  if (camera) {
+    const tanHalfH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
+    const fit = (layout.minZ + layout.maxZ) / 2 + layout.maxAbsX / Math.max(0.2, tanHalfH);
+    z = Math.min(Math.max(z, fit), layout.maxZ + 12);
+  }
+  return z;
+}
+
+// Free the GPU memory of everything in a group before it is rebuilt
+function disposeTree(root) {
+  const textures = new Set();
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    const materials = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    materials.forEach((m) => {
+      Object.values(m).forEach((value) => {
+        if (value && value.isTexture) textures.add(value);
+      });
+      if (m.uniforms) {
+        Object.values(m.uniforms).forEach((u) => {
+          if (u?.value?.isTexture) textures.add(u.value);
+        });
+      }
+      m.dispose();
+    });
+    // reflectors (render targets), instanced meshes and shadow-casting lights
+    if (obj.isReflector || obj.isInstancedMesh || obj.isLight) obj.dispose?.();
+  });
+  textures.forEach((t) => t.dispose());
+}
+
+// Booth framing: a booth is about 6 m wide, its back wall ~2.1 m behind its centre
+// and its counter front ~1 m in front of it.
+const BOOTH_VIEW_HALF_WIDTH = 3.3;
+const BOOTH_BACK_DEPTH = 2.1;
+const BOOTH_FRONT_HALF_WIDTH = 2.2;
+const BOOTH_FRONT_DEPTH = 1.0;
+const MIN_VIEW_DISTANCE = 5.5; // far enough to see the header and the counter together
+const MAX_VIEW_DISTANCE = 7.0;
+const STALL_VIEW_PITCH = -0.05; // look very slightly down at a booth, like a person would
+
+// Where to stand to see a whole stall on this screen: far enough that the header,
+// the wall and the counter all fit, stepping further back on narrow (portrait phone)
+// screens until the full booth fits across the screen.
+function getFramedViewPoint(stall, camera) {
+  const vp = stall.viewPoint;
+  const dx = vp.x - stall.position.x;
+  const dz = vp.z - stall.position.z;
+  const baseDist = Math.hypot(dx, dz);
+  if (!camera || baseDist < 0.5) return { x: vp.x, z: vp.z };
+  const tanHalfH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
+  const wallFit = BOOTH_VIEW_HALF_WIDTH / tanHalfH - BOOTH_BACK_DEPTH;
+  const frontFit = BOOTH_FRONT_HALF_WIDTH / tanHalfH + BOOTH_FRONT_DEPTH;
+  const wanted = Math.max(MIN_VIEW_DISTANCE, wallFit, frontFit);
+  const dist = Math.max(baseDist, Math.min(wanted, MAX_VIEW_DISTANCE));
+  return { x: stall.position.x + (dx / baseDist) * dist, z: stall.position.z + (dz / baseDist) * dist };
+}
 
 function normalizeAngle(angle) {
   let a = angle;
@@ -13,7 +93,18 @@ function normalizeAngle(angle) {
 }
 
 export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
-  { activeHall, stalls, shellRef, freeLook = false, onLoadProgress, onLocationChange, onArriveAtStall, onArriveCenter, onTapStall },
+  {
+    activeHall,
+    stalls,
+    eventConfig,
+    shellRef,
+    freeLook = false,
+    onLoadProgress,
+    onLocationChange,
+    onArriveAtStall,
+    onArriveCenter,
+    onTapStall,
+  },
   ref
 ) {
   const canvasRef = useRef(null);
@@ -21,10 +112,18 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
   stallsRef.current = stalls;
   const activeHallRef = useRef(activeHall);
   activeHallRef.current = activeHall;
+  const eventConfigRef = useRef(eventConfig);
+  eventConfigRef.current = eventConfig;
+  // size and key spots of the hall that is currently built
+  const hallLayoutRef = useRef(getModernHallLayout(stalls));
+  // what the current hall was built from, so the same hall is not built twice
+  const builtFromRef = useRef(null);
   const freeLookRef = useRef(freeLook);
   freeLookRef.current = freeLook;
   const sceneRef = useRef(null);
+  const cameraRef = useRef(null);
   const worldGroupRef = useRef(null);
+  const crowdRef = useRef(null); // the people walking around the hall
   const interactiveRef = useRef({ map: new Map(), meshes: [] });
 
   const callbacksRef = useRef({
@@ -44,7 +143,7 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
 
   const simRef = useRef({
     mode: 'DOME_ENTRY',
-    position: new THREE.Vector3(0, EYE_HEIGHT, 20.4),
+    position: new THREE.Vector3(0, EYE_HEIGHT, 30),
     yaw: 0,
     pitch: 0,
     domeEntryProgress: 0,
@@ -53,6 +152,7 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
     walkDuration: 2.2,
     walkStartYaw: 0,
     walkTargetYaw: 0,
+    walkTargetPitch: 0,
     walkBobPhase: 0,
     visitingStall: null,
     isPointerDragging: false,
@@ -70,7 +170,8 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
 
       const sim = simRef.current;
       const start = new THREE.Vector3(sim.position.x, EYE_HEIGHT, sim.position.z);
-      const end = new THREE.Vector3(stall.viewPoint.x, EYE_HEIGHT, stall.viewPoint.z);
+      const framed = getFramedViewPoint(stall, cameraRef.current);
+      const end = new THREE.Vector3(framed.x, EYE_HEIGHT, framed.z);
       const points = [start];
 
       const sameSide = (start.x < -1.5 && end.x < -1.5) || (start.x > 1.5 && end.x > 1.5);
@@ -100,14 +201,14 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       const dx = stall.viewPoint.lookX - stall.viewPoint.x;
       const dz = stall.viewPoint.lookZ - stall.viewPoint.z;
       sim.walkTargetYaw = Math.atan2(-dx, -dz);
+      sim.walkTargetPitch = STALL_VIEW_PITCH;
       sim.mode = 'WALK_TO_STALL';
       callbacksRef.current.onLocationChange?.(`Going to ${stall.name}...`);
     },
 
     walkToHallCenter() {
       const sim = simRef.current;
-      const layout = activeHallRef.current?.layoutType || 'aisle';
-      const targetZ = layout === 'ring' ? 0 : layout === 'u-shape' ? 6 : 12.5;
+      const targetZ = getHallViewZ(hallLayoutRef.current, activeHallRef.current, cameraRef.current);
       const start = new THREE.Vector3(sim.position.x, EYE_HEIGHT, sim.position.z);
       const end = new THREE.Vector3(0, EYE_HEIGHT, targetZ);
       const points = [start];
@@ -126,6 +227,7 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       sim.walkProgress = 0;
       sim.walkStartYaw = sim.yaw;
       sim.walkTargetYaw = 0;
+      sim.walkTargetPitch = 0;
       sim.mode = 'WALK_TO_STALL';
       callbacksRef.current.onLocationChange?.('Going to the hall entrance...');
     },
@@ -135,20 +237,20 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
 
-    const skyHex = getHallSkyColor(activeHallRef.current?.hallTheme);
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    scene.background = new THREE.Color(skyHex);
-    scene.fog = new THREE.Fog(skyHex, 26, 58);
+    applyHallAtmosphere(scene);
 
+    // the hall is big and has a city view outside its glass walls, so see far
     const camera = new THREE.PerspectiveCamera(
       58,
       Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight),
-      0.1,
-      90
+      0.2,
+      320
     );
     camera.position.copy(simRef.current.position);
     camera.rotation.order = 'YXZ';
+    cameraRef.current = camera;
 
     let renderer = null;
     let isWebGLReady = false;
@@ -171,9 +273,7 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
     }
 
     // Phones (iOS/Android) get a lighter render: fewer pixels and no soft shadows
-    const isTouchDevice =
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+    const isTouchDevice = detectTouchDevice();
 
     function getPixelRatio(w) {
       const dpr = window.devicePixelRatio || 1;
@@ -218,9 +318,17 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       ctx2d.fillStyle = 'rgba(148, 163, 184, 0.12)';
       ctx2d.fillRect(padX + mapW * 0.36, padY, mapW * 0.28, mapH);
 
+      // map the area around the stalls (and the entrance) onto the screen
+      const plan = hallLayoutRef.current;
+      const planHalfW = plan.maxAbsX + 6;
+      const planZ0 = plan.minZ - 8;
+      const planLen = plan.entryEndZ + 4 - planZ0;
+      const toMapX = (x) => (x + planHalfW) / (planHalfW * 2);
+      const toMapZ = (z) => (z - planZ0) / planLen;
+
       stallsRef.current.forEach((stall) => {
-        const nx = (stall.position.x + HALL_WIDTH / 2) / HALL_WIDTH;
-        const nz = (stall.position.z + HALL_LENGTH / 2) / HALL_LENGTH;
+        const nx = toMapX(stall.position.x);
+        const nz = toMapZ(stall.position.z);
         const bx = padX + nx * mapW - 36;
         const by = padY + nz * mapH - 22;
 
@@ -232,8 +340,8 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       });
 
       const sim = simRef.current;
-      const vx = padX + ((sim.position.x + HALL_WIDTH / 2) / HALL_WIDTH) * mapW;
-      const vz = padY + ((sim.position.z + HALL_LENGTH / 2) / HALL_LENGTH) * mapH;
+      const vx = padX + Math.max(0, Math.min(1, toMapX(sim.position.x))) * mapW;
+      const vz = padY + Math.max(0, Math.min(1, toMapZ(sim.position.z))) * mapH;
       ctx2d.fillStyle = '#fbbf24';
       ctx2d.beginPath();
       ctx2d.arc(vx, vz, 8, 0, Math.PI * 2);
@@ -282,6 +390,15 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       renderer.shadowMap.type = isTouchDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.05;
+      // Soft studio reflections so gloss, metal and glass look like real materials
+      try {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.environmentIntensity = 0.55;
+        pmrem.dispose();
+      } catch {
+        /* reflections are optional */
+      }
       isWebGLReady = true;
       lastViewportW = w;
       lastViewportH = h;
@@ -294,7 +411,23 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
     scene.add(worldGroup);
 
     callbacksRef.current.onLoadProgress?.(25, 'Building exhibition hall...');
-    buildConventionHall(worldGroup, activeHallRef.current);
+    hallLayoutRef.current = buildModernHall(worldGroup, activeHallRef.current, {
+      stalls: stallsRef.current,
+      event: eventConfigRef.current,
+      quality: isTouchDevice ? 'mobile' : 'desktop',
+    });
+    builtFromRef.current = {
+      hall: activeHallRef.current,
+      stalls: stallsRef.current,
+      event: eventConfigRef.current,
+    };
+    {
+      // start the arrival fly-in above the entrance plaza
+      const entry = hallLayoutRef.current;
+      simRef.current.position.set(0, EYE_HEIGHT, entry.entryStartZ);
+      camera.position.set(0, entry.entryStartY, entry.entryStartZ);
+      camera.rotation.set(ENTRY_START_PITCH, 0, 0);
+    }
 
     const stallInteractiveObjects = new Map();
     callbacksRef.current.onLoadProgress?.(65, 'Constructing exhibition stalls...');
@@ -305,6 +438,11 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       map: stallInteractiveObjects,
       meshes: Array.from(stallInteractiveObjects.keys()),
     };
+    crowdRef.current = createCrowd(scene, {
+      layout: hallLayoutRef.current,
+      stalls: stallsRef.current,
+      quality: isTouchDevice ? 'mobile' : 'desktop',
+    });
 
     let shellObserver = null;
     if (typeof ResizeObserver !== 'undefined' && shellRef?.current) {
@@ -410,23 +548,24 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       const sim = simRef.current;
 
       if (sim.mode === 'DOME_ENTRY') {
-        sim.domeEntryProgress = Math.min(1, sim.domeEntryProgress + dt * 0.48);
+        // Arrival: glide in over the entrance plaza and come down to eye level
+        sim.domeEntryProgress = Math.min(1, sim.domeEntryProgress + dt * ENTRY_SPEED);
         const t = sim.domeEntryProgress;
         const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
-        const startZ = 20.4;
-        const endZ = 14.5;
+        const entry = hallLayoutRef.current;
+        const startZ = entry.entryStartZ;
+        const endZ = getHallViewZ(entry, activeHallRef.current, camera);
+        // come down a little faster than moving forward, so the landing is gentle
+        const drop = 1 - Math.pow(1 - ease, 1.6);
+        const height = entry.entryStartY + (EYE_HEIGHT - entry.entryStartY) * drop;
         sim.position.x = 0;
         sim.position.z = startZ + (endZ - startZ) * ease;
-        sim.yaw = Math.sin(ease * Math.PI) * 0.12;
-        sim.pitch = Math.sin(ease * Math.PI) * 0.05;
-        sim.walkBobPhase += dt * 6.5;
+        sim.yaw = 0;
+        sim.pitch = ENTRY_START_PITCH * (1 - drop);
 
-        const bobOffset = Math.sin(sim.walkBobPhase) * 0.015;
-        camera.position.set(sim.position.x, EYE_HEIGHT + bobOffset, sim.position.z);
-        camera.rotation.y = sim.yaw;
-        camera.rotation.x = sim.pitch;
-        camera.rotation.z = 0;
+        camera.position.set(sim.position.x, height, sim.position.z);
+        camera.rotation.set(sim.pitch, sim.yaw, 0);
 
         if (sim.domeEntryProgress >= 1) {
           sim.position.set(0, EYE_HEIGHT, endZ);
@@ -459,7 +598,7 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
         }
 
         sim.yaw = desiredYaw;
-        sim.pitch *= 1 - Math.min(1, dt * 6);
+        sim.pitch += ((sim.walkTargetPitch || 0) - sim.pitch) * Math.min(1, dt * 4);
         sim.walkBobPhase += dt * 7.5;
         const bobEnvelope = Math.sin(Math.PI * ease);
         const bobOffset = Math.sin(sim.walkBobPhase) * 0.012 * bobEnvelope;
@@ -471,9 +610,9 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
 
         if (sim.walkProgress >= 1) {
           sim.yaw = sim.walkTargetYaw;
-          sim.pitch = 0;
+          sim.pitch = sim.walkTargetPitch || 0;
           camera.position.set(sim.position.x, EYE_HEIGHT, sim.position.z);
-          camera.rotation.set(0, sim.yaw, 0);
+          camera.rotation.set(sim.pitch, sim.yaw, 0);
 
           if (sim.visitingStall) {
             sim.mode = 'VISITING';
@@ -493,6 +632,8 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
         camera.rotation.x = sim.pitch;
         camera.rotation.z = 0;
       }
+
+      crowdRef.current?.update(dt, camera.position, sim.visitingStall?.id ?? null);
 
       if (renderer && isWebGLReady) {
         renderer.render(scene, camera);
@@ -514,27 +655,36 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       window.removeEventListener('orientationchange', onOrientationChange);
       window.visualViewport?.removeEventListener('resize', syncDynamicLayout);
       clearTimeout(orientationTimer);
+      crowdRef.current?.dispose();
+      crowdRef.current = null;
       renderer?.dispose();
     };
   }, [shellRef]);
 
-  // Live rebuild when hall switches, custom shops are added, or exhibitor customizes a shop
+  // Live rebuild when hall switches, custom shops are added, an exhibitor customizes
+  // a shop, or the organiser changes the event branding
   useEffect(() => {
     const worldGroup = worldGroupRef.current;
     const scene = sceneRef.current;
     if (!worldGroup) return;
 
-    if (scene) {
-      const skyHex = getHallSkyColor(activeHall?.hallTheme);
-      scene.background = new THREE.Color(skyHex);
-      scene.fog = new THREE.Fog(skyHex, 26, 58);
-    }
+    const built = builtFromRef.current;
+    if (built && built.hall === activeHall && built.stalls === stalls && built.event === eventConfig) return;
+    builtFromRef.current = { hall: activeHall, stalls, event: eventConfig };
+
+    if (scene) applyHallAtmosphere(scene);
 
     while (worldGroup.children.length > 0) {
-      worldGroup.remove(worldGroup.children[0]);
+      const child = worldGroup.children[0];
+      worldGroup.remove(child);
+      disposeTree(child);
     }
 
-    buildConventionHall(worldGroup, activeHall);
+    hallLayoutRef.current = buildModernHall(worldGroup, activeHall, {
+      stalls,
+      event: eventConfig,
+      quality: detectTouchDevice() ? 'mobile' : 'desktop',
+    });
     const nextMap = new Map();
     stalls.forEach((stall, idx) => {
       buildExhibitionStall(worldGroup, stall, idx, nextMap);
@@ -543,7 +693,15 @@ export const ExhibitionCanvas = forwardRef(function ExhibitionCanvas(
       map: nextMap,
       meshes: Array.from(nextMap.keys()),
     };
-  }, [activeHall, stalls]);
+    crowdRef.current?.dispose();
+    crowdRef.current = scene
+      ? createCrowd(scene, {
+          layout: hallLayoutRef.current,
+          stalls,
+          quality: detectTouchDevice() ? 'mobile' : 'desktop',
+        })
+      : null;
+  }, [activeHall, stalls, eventConfig]);
 
   return <canvas id="exhibition-canvas" ref={canvasRef} aria-label="3D Virtual Exhibition Dome" />;
 });
