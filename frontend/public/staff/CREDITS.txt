@@ -1,0 +1,16 @@
+Booth staff photos (demo content)
+
+Free stock photos from Pexels (https://www.pexels.com), used under the Pexels License
+(https://www.pexels.com/license/): free to use and modify; attribution not required.
+The backgrounds were removed and the photos resized for the 3D booths.
+
+The people shown are models in stock photos. They are not employees or representatives
+of any brand shown in the demo. Replace them with the exhibitors' own staff photos
+(Host Studio > Stalls > Booth staff photo) before a real event.
+
+staff-1.webp  https://www.pexels.com/photo/smiling-young-man-in-suit-posing-on-white-studio-background-17311570/
+staff-2.webp  https://www.pexels.com/photo/portrait-of-a-woman-in-a-white-suit-26425577/
+staff-3.webp  https://www.pexels.com/photo/studio-shot-of-an-elegant-man-in-a-suit-16970456/
+staff-4.webp  https://www.pexels.com/photo/professional-portrait-of-a-businesswoman-29995646/
+staff-5.webp  https://www.pexels.com/photo/smiling-businessman-in-a-suit-20243869/ (photo: Helmy Zairy)
+staff-6.webp  https://www.pexels.com/photo/happy-businesswoman-in-white-jacket-16846824/

@@ -1,4 +1,5 @@
 import { DEFAULT_EVENT, FALLBACK_HALLS, generateBoothSlots } from '../data/fallbackHalls';
+import { DEFAULT_STAFF_PHOTOS } from '../data/fallbackStalls';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const LOCAL_EVENT_KEY = 'vem_local_event';
@@ -71,12 +72,23 @@ export async function fetchHalls() {
     const saved = localStorage.getItem(LOCAL_HALLS_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) return withDefaultStaffPhotos(parsed);
     }
   } catch {
     // ignore
   }
   return FALLBACK_HALLS;
+}
+
+// Halls saved in this browser before staff photos existed get the demo photos too
+// (a photo the host removed is saved as '' and stays removed).
+function withDefaultStaffPhotos(halls) {
+  return halls.map((h) => ({
+    ...h,
+    stalls: (h.stalls || []).map((s) =>
+      s.staffPhoto === undefined && DEFAULT_STAFF_PHOTOS[s.id] ? { ...s, ...DEFAULT_STAFF_PHOTOS[s.id] } : s
+    ),
+  }));
 }
 
 function saveLocalHalls(halls) {

@@ -1,4 +1,4 @@
-export const FALLBACK_STALLS = [
+const STALLS = [
   {
     id: 'nike-pavilion',
     boothCode: 'Stall A-1 • Left Track',
@@ -144,3 +144,16 @@ export const FALLBACK_STALLS = [
     contact: 'care@ua-sportsexpo.example • Right Track, Stall B-3',
   },
 ];
+
+// A photo of a real person behind each stand's counter (demo: free Pexels stock photos,
+// see public/staff/CREDITS.txt). Exhibitors can replace or remove it in Host Studio.
+export const DEFAULT_STAFF_PHOTOS = {
+  'nike-pavilion': { staffPhoto: 'staff/staff-1.webp', staffPhotoFraming: 'knees' },
+  'adidas-pavilion': { staffPhoto: 'staff/staff-2.webp', staffPhotoFraming: 'knees' },
+  'puma-pavilion': { staffPhoto: 'staff/staff-3.webp', staffPhotoFraming: 'knees' },
+  'decathlon-pavilion': { staffPhoto: 'staff/staff-4.webp', staffPhotoFraming: 'waist' },
+  'yonex-pavilion': { staffPhoto: 'staff/staff-5.webp', staffPhotoFraming: 'knees' },
+  'under-armour-pavilion': { staffPhoto: 'staff/staff-6.webp', staffPhotoFraming: 'knees' },
+};
+
+export const FALLBACK_STALLS = STALLS.map((s) => ({ ...s, ...DEFAULT_STAFF_PHOTOS[s.id] }));
