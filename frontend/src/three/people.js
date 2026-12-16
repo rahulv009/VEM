@@ -3,14 +3,20 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { contactShadow, seeded } from './boothKit';
 import { getHallObstacles } from './modernHall';
+import { createFaceRig, upgradeMaterials } from './humanize';
+import { createPhotoStaff } from './photoStaff';
 
 // Real-looking people in the hall, like at a live expo: visitors walking between
 // the stands, browsing at them, using a stand's touchscreen and talking at the
 // counter, and a member of staff behind the counter of every booked stand.
 // The 3D people are Microsoft Rocketbox avatars (MIT licence, see
 // public/models/people/LICENSE.txt), each with a walk and an idle animation.
+// Up close their faces come alive (see humanize.js): they blink, glance around,
+// look at the visitor and smile; staff greet you when you walk up to their stand.
+// Phones load lighter copies of the models (models/people/mobile/).
 
 const MODEL_DIR = `${import.meta.env.BASE_URL}models/people/`;
+const FACE_RANGE = 14; // metres: faces further away than this are too small to see
 const ALL_MODELS = [
   'Business_Male_02',
   'Business_Female_01',
@@ -40,13 +46,14 @@ function measureTemplate(scene, walk) {
   const foot = scene.getObjectByName('Bip01_L_Foot');
   const toe = scene.getObjectByName('Bip01_L_Toe0');
   const rFoot = scene.getObjectByName('Bip01_R_Foot');
+  const rToe = scene.getObjectByName('Bip01_R_Toe0');
   let yawOffset = 0;
   const forward = new THREE.Vector3(0, 0, 1);
   scene.updateMatrixWorld(true);
   if (foot && toe) {
-    const a = foot.getWorldPosition(new THREE.Vector3());
-    const b = toe.getWorldPosition(new THREE.Vector3());
-    const d = b.sub(a);
+    // feet point a little outwards, so take the middle of both feet
+    const d = toe.getWorldPosition(new THREE.Vector3()).sub(foot.getWorldPosition(new THREE.Vector3()));
+    if (rFoot && rToe) d.add(rToe.getWorldPosition(new THREE.Vector3()).sub(rFoot.getWorldPosition(new THREE.Vector3())));
     d.y = 0;
     if (d.lengthSq() > 1e-6) {
       d.normalize();
@@ -88,28 +95,22 @@ function measureTemplate(scene, walk) {
   return { yawOffset, speed };
 }
 
-function loadTemplate(name) {
-  if (!templates.has(name)) {
+function loadTemplate(name, mobile) {
+  const key = `${mobile ? 'mobile/' : ''}${name}`;
+  if (!templates.has(key)) {
     templates.set(
-      name,
+      key,
       new Promise((resolve) => {
         loader.load(
-          `${MODEL_DIR}${name}.glb`,
+          `${MODEL_DIR}${key}.glb`,
           (gltf) => {
             const clips = gltf.animations || [];
             const walk = clips.find((c) => /walk/i.test(c.name)) || clips[0];
             const idle = clips.find((c) => /idle/i.test(c.name)) || clips[1] || clips[0];
             gltf.scene.traverse((o) => {
-              if (o.isMesh) {
-                o.frustumCulled = false;
-                const mats = Array.isArray(o.material) ? o.material : [o.material];
-                mats.forEach((m) => {
-                  m.metalness = 0;
-                  m.roughness = Math.max(0.62, m.roughness ?? 1);
-                  m.envMapIntensity = 0.7;
-                });
-              }
+              if (o.isMesh) o.frustumCulled = false;
             });
+            upgradeMaterials(gltf.scene, { quality: mobile ? 'mobile' : 'desktop' });
             const { yawOffset, speed } = measureTemplate(gltf.scene, walk);
             resolve({ name, scene: gltf.scene, walk, idle, yawOffset, speed });
           },
@@ -119,7 +120,7 @@ function loadTemplate(name) {
       })
     );
   }
-  return templates.get(name);
+  return templates.get(key);
 }
 
 // ---------- walking map: open floor points joined by clear straight paths ----------
@@ -266,7 +267,7 @@ function findPath(map, fromIdx, toIdx, avoid = null) {
 
 // ---------- one person ----------
 
-function makePerson(template, { shadows }) {
+function makePerson(template, { shadows, seed }) {
   const body = cloneSkinned(template.scene);
   body.rotation.y = -template.yawOffset; // face +z
   body.traverse((o) => {
@@ -284,7 +285,8 @@ function makePerson(template, { shadows }) {
   const mixer = new THREE.AnimationMixer(body);
   const walk = mixer.clipAction(template.walk);
   const idle = mixer.clipAction(template.idle);
-  return { group, body, blob, mixer, walk, idle, template, moving: null, pendingDt: 0, frame: 0 };
+  const face = createFaceRig(body, seed);
+  return { group, body, blob, mixer, walk, idle, template, face, moving: null, pendingDt: 0, frame: 0, glance: 0, glanceWait: 2 };
 }
 
 function setMoving(p, moving, fade = 0.35) {
@@ -325,12 +327,21 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
   let focusFront = null; // front of the stand being visited
   const camPos = new THREE.Vector3(0, 1.6, 1000);
 
+  // stands with a real staff photo show that person behind the counter (no 3D staff)
+  const photoStaff = booked
+    .filter((s) => s.staffPhoto)
+    .map((s) => {
+      const ps = createPhotoStaff(s, FLOOR_Y);
+      root.add(ps.group);
+      return ps;
+    });
+
   const modelNames = mobile ? ALL_MODELS.slice(0, 4) : ALL_MODELS;
   const walkerCount = mobile ? 7 : 16;
   const browseChance = mobile ? 0.35 : 0.7;
 
   function addPerson(template, x, y, z, yaw) {
-    const p = makePerson(template, { shadows: !mobile });
+    const p = makePerson(template, { shadows: !mobile, seed: rnd() });
     p.group.position.set(x, y, z);
     p.yaw = yaw;
     p.group.rotation.y = yaw;
@@ -393,7 +404,7 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
   }
 
   // --- spawn everyone once the models are in ---
-  Promise.all(modelNames.map(loadTemplate)).then((loaded) => {
+  Promise.all(modelNames.map((n) => loadTemplate(n, mobile))).then((loaded) => {
     if (disposed) return;
     const pool = loaded.filter(Boolean);
     if (!pool.length) return;
@@ -405,20 +416,23 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
 
     // staff behind every booked counter, facing the visitors
     booked.forEach((s, i) => {
+      if (s.staffPhoto) return;
       const t = byName.get(STAFF_MODELS[i % STAFF_MODELS.length]) || pick(STAFF_MODELS);
       const p = toWorld(s, -1.15, -0.12);
-      addPerson(t, p.x, FLOOR_Y, p.z, (s.facingAngle || 0) + (rnd() - 0.5) * 0.3);
+      const staff = addPerson(t, p.x, FLOOR_Y, p.z, (s.facingAngle || 0) + (rnd() - 0.5) * 0.3);
+      staff.role = 'staff';
+      staff.stallId = s.id;
     });
 
     // visitors at the stands: at the touchscreen, by the product, at the counter
     const spots = [
-      { lx: -2.33, lz: 1.66, lookX: -2.6, lookZ: 1.15 }, // using the kiosk
-      { lx: 2.15, lz: 1.52, lookX: 0.95, lookZ: 0.35 }, // looking at the product
-      { lx: -0.5, lz: 1.42, lookX: -1.15, lookZ: -0.1 }, // talking to the staff
+      { lx: -2.33, lz: 1.66, lookX: -2.6, lookZ: 1.15, eyeY: 1.35 }, // using the kiosk screen
+      { lx: 2.15, lz: 1.52, lookX: 0.95, lookZ: 0.35, eyeY: 1.0 }, // looking at the product
+      { lx: 0.02, lz: 1.08, lookX: -1.15, lookZ: -0.1, eyeY: null, talk: true }, // at the counter's corner, talking to the staff
     ];
     booked.forEach((s) => {
       if (rnd() > browseChance) return;
-      const chance = [0.5, 0.5, 0.25]; // kiosk, product, counter (the counter one hides the brand panel)
+      const chance = [0.5, 0.5, 0.35]; // kiosk, product, counter
       const chosen = spots.filter((_, k) => rnd() < chance[k] * (mobile ? 0.7 : 1)).slice(0, mobile ? 1 : 2);
       if (!chosen.length) chosen.push(spots[Math.floor(rnd() * 2)]);
       chosen.forEach((spot) => {
@@ -427,6 +441,18 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
         const yaw = Math.atan2(look.x - p.x, look.z - p.z);
         const v = addPerson(pick(ALL_MODELS), p.x, FLOOR_Y, p.z, yaw);
         v.stallId = s.id;
+        v.role = 'visitor';
+        if (spot.talk) {
+          // the staff member and this visitor look at each other
+          const staff =
+            people.find((o) => o.role === 'staff' && o.stallId === s.id) || photoStaff.find((o) => o.stallId === s.id);
+          if (staff) {
+            if (staff.role === 'staff') staff.talkTo = v;
+            v.talkTo = staff;
+          }
+        } else {
+          v.lookAt = new THREE.Vector3(look.x, spot.eyeY, look.z);
+        }
         setMoving(v, false);
       });
     });
@@ -440,6 +466,7 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
       const start = map.all[floorNodes[Math.floor(rnd() * floorNodes.length)]];
       const w = addPerson(pick(ALL_MODELS), start.x + (rnd() - 0.5), 0, start.z + (rnd() - 0.5), rnd() * Math.PI * 2);
       w.isWalker = true;
+      w.role = 'walker';
       w.pace = 0.88 + rnd() * 0.22;
       w.walk.timeScale = w.pace;
       w.speed = w.template.speed * w.pace;
@@ -465,7 +492,7 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
         w.group.rotation.y = w.yaw;
       }
       const node = map.all[w.destIdx];
-      const nearViewer = (w.group.position.x - camPos.x) ** 2 + (w.group.position.z - camPos.z) ** 2 < 16;
+      const nearViewer = (w.group.position.x - camPos.x) ** 2 + (w.group.position.z - camPos.z) ** 2 < 25;
       const mustLeave = nearViewer || (w.state === 'browse' && node && node.stallId === focusStallId);
       w.retry = (w.retry || 0) - dt;
       if (w.wait <= 0 || (mustLeave && w.retry <= 0)) {
@@ -512,8 +539,8 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
     people.forEach((o) => {
       if (o !== w) push(o.group.position.x, o.group.position.z, 1.1);
     });
-    push(camPos.x, camPos.z, 3.5);
-    push(camPos.x, camPos.z, 2.5); // (counted twice: people give the viewer extra room)
+    push(camPos.x, camPos.z, 4.5);
+    push(camPos.x, camPos.z, 3.2); // (counted twice: people give the viewer extra room)
     // keep the view clear between the visitor (camera) and the stand being visited
     if (focusFront) {
       const sx = focusFront.x - camPos.x;
@@ -538,7 +565,7 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
     const rx = nx - camPos.x;
     const rz = nz - camPos.z;
     const rd = Math.hypot(rx, rz);
-    if (rd < 2.5 && rd < Math.hypot(pos.x - camPos.x, pos.z - camPos.z)) {
+    if (rd < 3.2 && rd < Math.hypot(pos.x - camPos.x, pos.z - camPos.z)) {
       // drop the part of the step that heads towards the viewer
       const inward = (tmp.x * rx + tmp.z * rz) / (rd || 1);
       nx -= (rx / (rd || 1)) * inward;
@@ -562,6 +589,45 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
     w.walk.timeScale = w.pace * Math.max(0.35, Math.cos(off));
   }
 
+  // --- faces: who looks at whom, smiles and greetings ---
+  const headAt = new THREE.Vector3();
+  function headOf(o) {
+    return headAt.set(o.group.position.x, o.group.position.y + 1.55, o.group.position.z);
+  }
+  function inFrontOf(p, x, z) {
+    const yaw = Math.atan2(x - p.group.position.x, z - p.group.position.z) - p.group.rotation.y;
+    return Math.cos(yaw) > 0.2; // within ~78 degrees of where they face
+  }
+  function updateFace(p, dt, d2) {
+    const near = d2 < 81 && inFrontOf(p, camPos.x, camPos.z);
+    let target = null;
+    let smile;
+    if (p.role === 'staff') {
+      // staff look at you when you come near their stand, else at the visitor they serve
+      const mine = focusStallId === p.stallId;
+      if (near || (mine && d2 < 196)) target = camPos;
+      else if (p.talkTo) target = headOf(p.talkTo);
+      smile = mine ? 0.75 : near ? 0.45 : 0.28;
+      if (mine && !p.greeted && d2 < 49) {
+        p.greeted = true;
+        p.face.greet();
+      }
+    } else {
+      // visitors and passers-by now and then glance at you when you are close
+      p.glanceWait -= dt;
+      if (p.glance > 0) p.glance -= dt;
+      else if (p.glanceWait <= 0 && d2 < 30 && near) {
+        p.glance = 1 + rnd() * 1.6;
+        p.glanceWait = 5 + rnd() * 6;
+      }
+      if (p.glance > 0 && near) target = camPos;
+      else if (p.talkTo) target = headOf(p.talkTo);
+      else if (p.lookAt) target = p.lookAt;
+      smile = p.talkTo ? 0.4 : 0.12;
+    }
+    p.face.update(dt, p.group, target, smile);
+  }
+
   return {
     group: root,
     update(dt, cameraPosition, visitingStallId = null) {
@@ -571,8 +637,10 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
         const s = visitingStallId ? stalls.find((x) => x.id === visitingStallId) : null;
         focusFront = s ? toWorld(s, 0, 2.0) : null;
       }
+      if (visitingStallId !== focusStallId) people.forEach((p) => (p.greeted = false));
       focusStallId = visitingStallId;
       walkers.forEach((w) => updateWalker(w, dt));
+      photoStaff.forEach((ps) => ps.update(camPos));
       // animate near people every frame, far ones less often
       people.forEach((p) => {
         p.pendingDt += dt;
@@ -580,8 +648,13 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
         const d2 = p.group.position.distanceToSquared(camPos);
         const every = d2 > 1600 ? 3 : d2 > 400 ? 2 : 1;
         if (p.frame % every === 0) {
-          p.mixer.update(p.pendingDt);
+          const step = p.pendingDt;
+          p.mixer.update(step);
           p.pendingDt = 0;
+          if (p.face) {
+            if (d2 < FACE_RANGE * FACE_RANGE) updateFace(p, step, d2);
+            else p.face.reset();
+          }
         }
       });
     },
@@ -596,6 +669,8 @@ export function createCrowd(parent, { layout, stalls = [], quality = 'desktop' }
         p.blob.geometry.dispose();
         p.blob.material.dispose();
       });
+      photoStaff.forEach((ps) => ps.dispose());
+      photoStaff.length = 0;
       people.length = 0;
       walkers.length = 0;
       root.removeFromParent();

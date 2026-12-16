@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { resolveBrand } from '../theme/brand';
 import { BrandingEditor } from './BrandingEditor';
+import { StaffPhotoPicker } from './StaffPhotoPicker';
 import {
   applyFairTemplateApi,
   bookStallApi,
@@ -100,6 +101,8 @@ export function RoleDashboardModal({
   const [editOfferings, setEditOfferings] = useState('');
   const [editRepNote, setEditRepNote] = useState('');
   const [editBrochureUrl, setEditBrochureUrl] = useState('');
+  const [editStaffPhoto, setEditStaffPhoto] = useState('');
+  const [editStaffFraming, setEditStaffFraming] = useState('waist');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -137,6 +140,8 @@ export function RoleDashboardModal({
       setEditOfferings((target.offerings || []).join('\n'));
       setEditRepNote(target.repNote || '');
       setEditBrochureUrl(target.brochureUrl || '');
+      setEditStaffPhoto(target.staffPhoto || '');
+      setEditStaffFraming(target.staffPhotoFraming || 'waist');
     }
   }, [isOpen, editStallId, halls]);
 
@@ -282,6 +287,8 @@ export function RoleDashboardModal({
         offerings: offeringsArr.length > 0 ? offeringsArr : ['Featured Showcase'],
         repNote: editRepNote,
         brochureUrl: editBrochureUrl.trim(),
+        staffPhoto: editStaffPhoto,
+        staffPhotoFraming: editStaffFraming,
       };
       if (isHost) {
         updates.price = Number(editPrice) || 5000;
@@ -297,6 +304,8 @@ export function RoleDashboardModal({
         onHallsChange(nextHalls);
         setStatusMsg(`"${updated.name}" updated live in 3D!`);
       }
+    } catch (err) {
+      setStatusMsg(err.message || 'Could not save the stall. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -1089,6 +1098,13 @@ export function RoleDashboardModal({
                       />
                     </div>
                   </div>
+
+                  <StaffPhotoPicker
+                    value={editStaffPhoto}
+                    framing={editStaffFraming}
+                    onChange={setEditStaffPhoto}
+                    onFramingChange={setEditStaffFraming}
+                  />
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                     <button

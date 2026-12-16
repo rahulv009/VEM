@@ -222,7 +222,11 @@ export async function updateStallDetails(stallId, updates) {
       return s;
     }),
   }));
-  saveLocalHalls(nextHalls);
+  try {
+    saveLocalHalls(nextHalls);
+  } catch {
+    throw new Error('This browser has no room left to save that. Please use a smaller staff photo, or remove photos from other stalls.');
+  }
   return updatedStall;
 }
 

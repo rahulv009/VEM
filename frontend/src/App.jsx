@@ -18,6 +18,11 @@ import { brandStyleVars } from './theme/brand';
 
 const AUTO_TOUR_DWELL_MS = 6000;
 
+// The shared link opens straight into the event hall: no sign-up popup and no lobby
+// first. Visitors can still open the Lobby and Sign In from the top bar.
+// Set to false to show the sign-up popup and the lobby first again.
+const OPEN_STRAIGHT_INTO_HALL = true;
+
 function ExhibitionApp() {
   const { user } = useAuth();
   const shellRef = useRef(null);
@@ -26,7 +31,7 @@ function ExhibitionApp() {
   const [eventConfig, setEventConfig] = useState(DEFAULT_EVENT);
   const [halls, setHalls] = useState(FALLBACK_HALLS);
   const [activeHallId, setActiveHallId] = useState(FALLBACK_HALLS[0].id);
-  const [showLobby, setShowLobby] = useState(true);
+  const [showLobby, setShowLobby] = useState(!OPEN_STRAIGHT_INTO_HALL);
 
   const activeHall = useMemo(
     () => halls.find((h) => h.id === activeHallId) || halls[0],
@@ -45,7 +50,7 @@ function ExhibitionApp() {
   const [autoTourActive, setAutoTourActive] = useState(false);
 
   const [showHelp, setShowHelp] = useState(false);
-  const [showAuth, setShowAuth] = useState(() => !user);
+  const [showAuth, setShowAuth] = useState(() => !user && !OPEN_STRAIGHT_INTO_HALL);
   const [showRolePanel, setShowRolePanel] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [mapHallId, setMapHallId] = useState(null);
@@ -252,7 +257,7 @@ function ExhibitionApp() {
       if (e.key === 'Escape') {
         if (showHelp) setShowHelp(false);
         else if (showMap) setShowMap(false);
-        else if (showAuth && user) setShowAuth(false);
+        else if (showAuth && (user || OPEN_STRAIGHT_INTO_HALL)) setShowAuth(false);
         else if (showRolePanel) setShowRolePanel(false);
         else if (isCardOpen) {
           stopSpeaking();
@@ -310,7 +315,7 @@ function ExhibitionApp() {
         onTapStall={(idx) => walkToStall(idx, false)}
       />
 
-      {showLobby && user && (
+      {showLobby && (user || OPEN_STRAIGHT_INTO_HALL) && (
         <EventLobby
           eventConfig={eventConfig}
           halls={halls}
@@ -430,7 +435,13 @@ function ExhibitionApp() {
         onToggleFreeLook={toggleFreeLook}
       />
 
-      <AuthModal isOpen={showAuth} stalls={allStalls} eventConfig={eventConfig} onClose={() => setShowAuth(false)} />
+      <AuthModal
+        isOpen={showAuth}
+        stalls={allStalls}
+        eventConfig={eventConfig}
+        canClose={Boolean(user) || OPEN_STRAIGHT_INTO_HALL}
+        onClose={() => setShowAuth(false)}
+      />
 
       <RoleDashboardModal
         isOpen={showRolePanel}

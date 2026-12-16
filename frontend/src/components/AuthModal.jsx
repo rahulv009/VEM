@@ -8,7 +8,7 @@ const ROLE_OPTIONS = [
   { id: 'host', label: 'Event Host', desc: 'Create halls & assign stalls' },
 ];
 
-export function AuthModal({ isOpen, stalls, eventConfig, onClose }) {
+export function AuthModal({ isOpen, stalls, eventConfig, canClose, onClose }) {
   const { user, signIn, signUp, continueAsGuest, signOut } = useAuth();
   const [mode, setMode] = useState('signin');
   const [name, setName] = useState('');
@@ -58,7 +58,7 @@ export function AuthModal({ isOpen, stalls, eventConfig, onClose }) {
               <p className="text-base sm:text-lg text-slate-500">Visit every hall and stall, from anywhere.</p>
             </div>
           </div>
-          {user && (
+          {(user || canClose) && (
             <button
               type="button"
               onClick={onClose}
